@@ -62,6 +62,8 @@ class ReplayManager:
                 "start_index": scenario.start_index, "end_index": scenario.end_index,
                 "machine_id": scenario.machine_id, "axis": "sample_index",
                 "analyzed_index": run.analyzed_index, "detector_name": run.detector_name,
+                "detector_warmup": 512 if run.detector_name == "tspulse-v1" else 0,
+                "detector_ready": bool(run.detector_profile) and run.cursor_index is not None and run.cursor_index >= (512 if run.detector_name == "tspulse-v1" else 0),
                 "detector_version": run.detector_profile.get("version") if run.detector_profile else None,
                 "created_at": run.created_at.isoformat()}
 
@@ -164,7 +166,9 @@ class ReplayManager:
                     if action == "start":
                         try:
                             run.detector_profile = self._data(run).fit_detector(self.registry.root, run.detector_name)
-                        except (OSError, ValueError, KeyError):
+                        except (OSError, ValueError, KeyError, ImportError, RuntimeError, MemoryError):
+                            if run.detector_name == "tspulse-v1":
+                                fail(503, "MODEL_UNAVAILABLE", "Le modèle TSPulse ou sa référence est indisponible. Vérifiez sa préparation.")
                             fail(503, "REFERENCE_UNAVAILABLE", "La référence d’analyse de cette machine est indisponible.")
                         run.detector_state = {}
                         self.clock = ReplayClock(run.speed, self.now())
@@ -225,7 +229,16 @@ class ReplayManager:
         if begin > run.cursor_index:
             return
         frame = self._data(run).metrics.iloc[begin:run.cursor_index + 1]
-        state, transitions = observe(run.detector_profile, run.detector_state, frame)
+        try:
+            if run.detector_profile["version"] == "tspulse-v1":
+                from smartops.tspulse import observe_tspulse
+                state, transitions = observe_tspulse(run.detector_profile, run.detector_state, frame)
+            else:
+                state, transitions = observe(run.detector_profile, run.detector_state, frame)
+        except (OSError, ValueError, RuntimeError, MemoryError) as error:
+            if run.detector_name == "tspulse-v1":
+                fail(503, "ANALYSIS_UNAVAILABLE", "L’analyse TSPulse est momentanément indisponible.")
+            raise error
         active = {str(a.id): a for a in session.scalars(select(Alert).where(Alert.run_id == run.id, Alert.status == "active"))}
         for transition in transitions:
             kind, identifier = transition["kind"], transition["id"]

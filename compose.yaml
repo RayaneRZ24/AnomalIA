@@ -18,7 +18,7 @@ services:
       retries: 20
 
   migrate:
-    build: .
+    image: smartops-backend
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-smartops}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-smartops}
     command: ["alembic", "upgrade", "head"]
@@ -27,11 +27,14 @@ services:
         condition: service_healthy
 
   backend:
+    image: smartops-backend
     build: .
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-smartops}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-smartops}
+      SMARTOPS_TORCH_THREADS: "1"
     volumes:
       - ./data/monitoring-smd:/app/data/monitoring-smd:ro
+      - ./data/models/tspulse:/app/data/models/tspulse
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -1,0 +1,57 @@
+{
+  "protocol_sha256": "33d44f6e4327558efe486f59c22a0a66aca943fb922aaccf26e980330af0588e",
+  "model_load_seconds": 70.03655199999997,
+  "summaries": {
+    "robust-mad-v1": {
+      "tp": 3103,
+      "fp": 13078,
+      "fn": 1069,
+      "tn": 63623,
+      "alerts": 732,
+      "samples": 80873,
+      "incidents": 25,
+      "missed_incidents": 6,
+      "machines": 3,
+      "precision": 0.19176812310734812,
+      "recall": 0.7437679769894535,
+      "f1": 0.30491819387805236,
+      "normal_point_false_positive_rate": 0.17050625154821972,
+      "macro_f1": 0.27743608122349966
+    },
+    "pca-joint-v1": {
+      "tp": 2647,
+      "fp": 2655,
+      "fn": 1525,
+      "tn": 74046,
+      "alerts": 66,
+      "samples": 80873,
+      "incidents": 25,
+      "missed_incidents": 12,
+      "machines": 3,
+      "precision": 0.499245567710298,
+      "recall": 0.6344678811121764,
+      "f1": 0.5587924846949546,
+      "normal_point_false_positive_rate": 0.03461493331247311,
+      "macro_f1": 0.4244892510217076
+    },
+    "tspulse-v1": {
+      "tp": 849,
+      "fp": 1435,
+      "fn": 3323,
+      "tn": 75266,
+      "alerts": 148,
+      "samples": 80873,
+      "incidents": 25,
+      "missed_incidents": 11,
+      "machines": 3,
+      "precision": 0.37171628721541156,
+      "recall": 0.20349952061361457,
+      "f1": 0.26301115241635686,
+      "normal_point_false_positive_rate": 0.01870901292030091,
+      "macro_f1": 0.3126812849673151
+    }
+  },
+  "scope": "3 predeclared pilot machines; do not extrapolate to 28",
+  "interpretation": "scores are forecast discrepancies, not probabilities or causal diagnoses",
+  "deployment": "explicit selectable method; MAD default unchanged"
+}

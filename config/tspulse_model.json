@@ -1,0 +1,16 @@
+{
+  "repository": "ibm-granite/granite-timeseries-tspulse-r1",
+  "revision": "2e64fcdc2a06d3565dfadaf0065c0ab5055f80f2",
+  "weights_sha256": "57fa03b67d1473a7253ac37801b24c391d1fa931395db986743e2f59e556b9ac",
+  "config_sha256": "e33230f47c91dfe4e848ee743924a62a26f710fe7f194566d92835f27c1c6d8b",
+  "license": "Apache-2.0",
+  "package": "granite-tsfm==0.3.12",
+  "parameters": 1084330,
+  "context": 512,
+  "forecast_horizon": 16,
+  "channel_mode": "official single-channel pretrained weights shared over the 38 SMD features",
+  "adaptation": "zero-shot predictive head; train-only error scaling and threshold; no weight fine-tuning",
+  "runtime_method": "tspulse-v1",
+  "default_method": "robust-mad-v1",
+  "local_directory": "data/models/tspulse"
+}

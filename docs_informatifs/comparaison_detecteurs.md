@@ -71,6 +71,8 @@ comme fiable pour une utilisation opérationnelle.
 
 Rapports : [JSON](../reports/detector_comparison.json),
 [CSV](../reports/detector_comparison.csv).
+Le [diagnostic des erreurs](diagnostic_detecteurs.md) détaille les faux positifs,
+les longues alertes et les segments entièrement manqués, sans modifier ces modèles.
 
 ## Utilisation
 

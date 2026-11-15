@@ -13,9 +13,14 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   base.pathname = `/${path.map(encodeURIComponent).join("/")}`;
   base.search = request.nextUrl.search;
   const isStream = path.at(-1) === "events";
+  const body = request.method === "POST" ? await request.text() : undefined;
+  let isStart = false;
+  if (request.method === "POST" && path.length === 5 && path[0] === "api" && path[1] === "v1" && path[2] === "runs" && path[4] === "commands") {
+    try { isStart = JSON.parse(body ?? "{}").action === "start"; } catch { /* Let the API validate malformed JSON. */ }
+  }
   const signal = isStream
     ? request.signal
-    : AbortSignal.any([request.signal, AbortSignal.timeout(8000)]);
+    : AbortSignal.any([request.signal, AbortSignal.timeout(isStart ? 900000 : 8000)]);
   try {
     const headers = new Headers({ Accept: isStream ? "text/event-stream" : "application/json" });
     if (request.headers.has("Content-Type")) headers.set("Content-Type", request.headers.get("Content-Type")!);
@@ -23,7 +28,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
     const upstream = await fetch(base, {
       method: request.method, cache: "no-store", signal,
       headers,
-      body: request.method === "POST" ? await request.text() : undefined,
+      body,
     });
     return new Response(upstream.body, {
       status: upstream.status,

@@ -147,3 +147,72 @@ test("une alerte ancienne ouvre sa période et les filtres distinguent les compo
   await filters.getByRole("button", { name: /Disque/ }).click();
   await expect(page.getByRole("button", { name: "Plus récentes" })).toBeDisabled();
 });
+
+
+test("TSPulse attend son contexte puis affiche les preuves du score préentraîné", async ({ page }) => {
+  const features = [
+    { id: "cpu_r", label: "Charge CPU", group: "cpu", unit: "normalized" },
+    { id: "mem_u", label: "Mémoire utilisée", group: "memory", unit: "normalized" },
+  ];
+  let created = false;
+  let commandPreparing = false;
+  let readsDuringPreparation = 0;
+  let releasePreparation: () => void = () => {};
+  const preparation = new Promise<void>(resolve => { releasePreparation = resolve; });
+  let requestedMethod: string | undefined;
+  let run = { id: "tspulse-run", scenario_id: "machine", machine_id: "machine", status: "created", cursor_index: null as number | null, speed: 60, detector_name: "tspulse-v1", detector_warmup: 512, detector_ready: false };
+  const alert = { id: "tspulse-alert", feature_id: "cpu_r", feature_label: "Charge CPU", resource: "cpu", status: "active", start_index: 618, detected_index: 620, last_anomalous_index: 650, closed_index: null, evidence: {
+    method: "tspulse-v1", sample_index: 620, value: .8, reference_median: .2, expected_lower: .1, expected_upper: .3, score: 1.8, threshold: 1.2,
+    contributors: [{ feature_id: "cpu_r", label: "Charge CPU", resource: "cpu", value: .8, contribution: .6 }, { feature_id: "mem_u", label: "Mémoire utilisée", resource: "memory", value: .7, contribution: .4 }],
+  } };
+  await page.route("**/api/backend/api/v1/**", async route => {
+    const url = new URL(route.request().url());
+    if (commandPreparing && route.request().method() === "GET" && /tspulse-run(?:\/(?:metrics|alerts))?$/.test(url.pathname)) readsDuringPreparation += 1;
+    if (url.pathname.endsWith("/scenarios")) return route.fulfill({ json: { items: [{ id: "machine", display_name: "Machine", sample_count: 1000, features }] } });
+    if (url.pathname.endsWith("/runs")) {
+      if (route.request().method() === "POST") {
+        requestedMethod = route.request().postDataJSON().detector_name;
+        created = true;
+        return route.fulfill({ json: run });
+      }
+      return route.fulfill({ json: { items: created ? [run] : [] } });
+    }
+    if (url.pathname.endsWith("/commands")) {
+      commandPreparing = true;
+      await preparation;
+      commandPreparing = false;
+      run = { ...run, status: "running", cursor_index: 127 };
+      return route.fulfill({ json: run });
+    }
+    if (url.pathname.endsWith("/events")) return route.fulfill({ contentType: "text/event-stream", body: "" });
+    if (url.pathname.endsWith("/alerts")) return route.fulfill({ json: { items: run.detector_ready ? [alert] : [], total: run.detector_ready ? 1 : 0, active_count: run.detector_ready ? 1 : 0, resource_counts: { cpu: { total: run.detector_ready ? 1 : 0, active: run.detector_ready ? 1 : 0 } }, feature_counts: { cpu_r: run.detector_ready ? 1 : 0 }, analyzed_index: run.cursor_index, detector_version: "tspulse-v1" } });
+    if (url.pathname.endsWith("/metrics")) {
+      const end = Number(url.searchParams.get("to_index"));
+      return route.fulfill({ json: { items: [{ sample_index: end, value: .8 }], effective_to_index: end, next_cursor: null } });
+    }
+    return route.fulfill({ json: run });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Lancer", exact: true })).toBeEnabled();
+  await page.getByLabel("Méthode d’analyse", { exact: true }).selectOption("tspulse-v1");
+  await page.getByRole("button", { name: "Lancer", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Préparation…", exact: true })).toBeDisabled();
+  // Exceed the usual polling interval while the start command is deliberately pending.
+  await page.waitForTimeout(1200);
+  expect(readsDuringPreparation).toBe(0);
+  releasePreparation();
+  await expect(page.locator(".analysis-context")).toContainText("128 / 512 observations");
+  await expect(page.locator(".alerts-empty")).toContainText("Les alertes seront disponibles une fois le contexte complet");
+  await expect(page.locator(".alerts-empty")).not.toContainText("Aucune alerte détectée");
+  expect(requestedMethod).toBe("tspulse-v1");
+  run = { ...run, status: "paused", cursor_index: 650, detector_ready: true };
+  await page.getByRole("button", { name: "Actualiser", exact: true }).click();
+  await expect(page.locator(".analysis-context")).toHaveCount(0);
+  await expect(page.locator(".alert-entry")).toContainText("écart combiné");
+  await expect(page.getByLabel("Méthode d’analyse", { exact: true })).toHaveValue("tspulse-v1");
+  await expect(page.getByLabel("Méthode d’analyse", { exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Voir les mesures", exact: true }).click();
+  await expect(page.locator(".alert-evidence")).toContainText("Plage descriptive de cet indicateur");
+  await expect(page.locator(".alert-evidence")).toContainText("Score de détection");
+  await expect(page.locator(".joint-evidence")).toContainText("Mémoire utilisée");
+});

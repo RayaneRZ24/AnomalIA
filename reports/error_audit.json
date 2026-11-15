@@ -1,0 +1,260 @@
+{
+  "date": "2026-11-12",
+  "status": "exploratory_diagnosis_of_previously_examined_test",
+  "protocol_sha256": "6d61492fcd2a58e14775b48581411d65b74199f7564f3e7f3c9f6ca18a63316d",
+  "frozen_benchmark_reproduced": true,
+  "component_statistics": "global machine labels only; no component ground truth; PCA assigned to opening dominant feature",
+  "intervals": "[detection, recovery); open tails end at sample count; no point adjustment",
+  "overlap_warning": "component and feature FP durations overlap; do not sum to obtain global FP",
+  "incident_warning": "any overlap can come from an already active false alert; not independent incident diagnosis",
+  "summaries": {
+    "robust-mad-v1": {
+      "tp": 17561,
+      "fp": 152775,
+      "fn": 11883,
+      "tn": 526201,
+      "alerts": 5297,
+      "incidents": 327,
+      "missed_incidents": 122,
+      "alerts_without_incident_overlap": 3554,
+      "normal_points_multiple_components": 41068,
+      "top_5_machines": [
+        {
+          "machine": "machine-3-4",
+          "fp": 20004,
+          "fn": 10,
+          "precision": 0.04611129655238186,
+          "recall": 0.9897645854657113
+        },
+        {
+          "machine": "machine-1-6",
+          "fp": 16788,
+          "fn": 10,
+          "precision": 0.18051352142926877,
+          "recall": 0.9973031283710896
+        },
+        {
+          "machine": "machine-2-8",
+          "fp": 13833,
+          "fn": 0,
+          "precision": 0.011504930684579105,
+          "recall": 1.0
+        },
+        {
+          "machine": "machine-3-8",
+          "fp": 12065,
+          "fn": 227,
+          "precision": 0.08660761601938073,
+          "recall": 0.8344274252370533
+        },
+        {
+          "machine": "machine-1-1",
+          "fp": 11755,
+          "fn": 11,
+          "precision": 0.1858290621969802,
+          "recall": 0.995916852264291
+        }
+      ],
+      "top_10_features_by_normal_active_points": [
+        {
+          "feature": "mem_u_e",
+          "resource": "memory",
+          "fp": 82340,
+          "tp": 4110,
+          "alerts": 239
+        },
+        {
+          "feature": "curr_estab",
+          "resource": "network",
+          "fp": 26670,
+          "tp": 4631,
+          "alerts": 132
+        },
+        {
+          "feature": "mem_shmem",
+          "resource": "memory",
+          "fp": 21787,
+          "tp": 647,
+          "alerts": 5
+        },
+        {
+          "feature": "disk_u",
+          "resource": "disk",
+          "fp": 21504,
+          "tp": 4277,
+          "alerts": 290
+        },
+        {
+          "feature": "mem_u",
+          "resource": "memory",
+          "fp": 21414,
+          "tp": 2143,
+          "alerts": 264
+        },
+        {
+          "feature": "disk_w",
+          "resource": "disk",
+          "fp": 18863,
+          "tp": 4120,
+          "alerts": 206
+        },
+        {
+          "feature": "load_15",
+          "resource": "cpu",
+          "fp": 17885,
+          "tp": 7042,
+          "alerts": 173
+        },
+        {
+          "feature": "disk_q",
+          "resource": "disk",
+          "fp": 17002,
+          "tp": 5617,
+          "alerts": 190
+        },
+        {
+          "feature": "load_5",
+          "resource": "cpu",
+          "fp": 16492,
+          "tp": 7129,
+          "alerts": 306
+        },
+        {
+          "feature": "tcp_use",
+          "resource": "network",
+          "fp": 15604,
+          "tp": 4723,
+          "alerts": 127
+        }
+      ],
+      "normal_points_in_summed_alert_durations": 375795,
+      "normal_points_in_recovery_tails": 15763,
+      "median_first_overlap_delay_detected_incidents": 1.0,
+      "incidents_already_active_at_start": 87
+    },
+    "pca-joint-v1": {
+      "tp": 12615,
+      "fp": 59545,
+      "fn": 16829,
+      "tn": 619431,
+      "alerts": 490,
+      "incidents": 327,
+      "missed_incidents": 198,
+      "alerts_without_incident_overlap": 290,
+      "normal_points_multiple_components": 0,
+      "top_5_machines": [
+        {
+          "machine": "machine-3-4",
+          "fp": 19981,
+          "fn": 10,
+          "precision": 0.04616192476608746,
+          "recall": 0.9897645854657113
+        },
+        {
+          "machine": "machine-3-10",
+          "fp": 8491,
+          "fn": 507,
+          "precision": 0.05979404274166759,
+          "recall": 0.5157593123209169
+        },
+        {
+          "machine": "machine-3-11",
+          "fp": 8093,
+          "fn": 16,
+          "precision": 0.021993957703927494,
+          "recall": 0.9191919191919192
+        },
+        {
+          "machine": "machine-3-7",
+          "fp": 7186,
+          "fn": 190,
+          "precision": 0.03283983849259758,
+          "recall": 0.5622119815668203
+        },
+        {
+          "machine": "machine-2-8",
+          "fp": 6029,
+          "fn": 7,
+          "precision": 0.024907003072941938,
+          "recall": 0.9565217391304348
+        }
+      ],
+      "top_10_features_by_normal_active_points": [
+        {
+          "feature": "mem_u",
+          "resource": "memory",
+          "fp": 27717,
+          "tp": 1149,
+          "alerts": 50
+        },
+        {
+          "feature": "mem_u_e",
+          "resource": "memory",
+          "fp": 8758,
+          "tp": 648,
+          "alerts": 9
+        },
+        {
+          "feature": "passive_opens",
+          "resource": "network",
+          "fp": 7464,
+          "tp": 1057,
+          "alerts": 25
+        },
+        {
+          "feature": "si",
+          "resource": "memory",
+          "fp": 7193,
+          "tp": 248,
+          "alerts": 2
+        },
+        {
+          "feature": "out_rsts",
+          "resource": "network",
+          "fp": 1751,
+          "tp": 607,
+          "alerts": 21
+        },
+        {
+          "feature": "load_15",
+          "resource": "cpu",
+          "fp": 1102,
+          "tp": 18,
+          "alerts": 12
+        },
+        {
+          "feature": "load_5",
+          "resource": "cpu",
+          "fp": 1036,
+          "tp": 10,
+          "alerts": 13
+        },
+        {
+          "feature": "disk_r",
+          "resource": "disk",
+          "fp": 923,
+          "tp": 1318,
+          "alerts": 107
+        },
+        {
+          "feature": "load_1",
+          "resource": "cpu",
+          "fp": 822,
+          "tp": 150,
+          "alerts": 18
+        },
+        {
+          "feature": "disk_q",
+          "resource": "disk",
+          "fp": 747,
+          "tp": 1026,
+          "alerts": 25
+        }
+      ],
+      "normal_points_in_summed_alert_durations": 59545,
+      "normal_points_in_recovery_tails": 1368,
+      "median_first_overlap_delay_detected_incidents": 3.0,
+      "incidents_already_active_at_start": 19
+    }
+  }
+}

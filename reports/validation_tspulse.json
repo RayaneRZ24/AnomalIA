@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-15",
+  "official_model_revision": "2e64fcdc2a06d3565dfadaf0065c0ab5055f80f2",
+  "weights_sha256": "57fa03b67d1473a7253ac37801b24c391d1fa931395db986743e2f59e556b9ac",
+  "database_run_id": "a9d2f297-f026-43c6-9712-97c040555df5",
+  "run_status": "stopped",
+  "cursor_index": 628,
+  "analyzed_index": 628,
+  "persisted_history_points": 512,
+  "profile_fingerprint": "d5ac3e9dfb88d55ce1695e4b04a89538fe6c74dbe424e5ee66153c6278f8386f",
+  "pilot_rows_checked": 9,
+  "pilot_samples": 80873,
+  "backend_tests": 32,
+  "browser_tests": 7,
+  "real_checkpoint_test": "passed; causality and finite forecasts",
+  "deployment": "Docker services healthy; real browser flow passed",
+  "official_checkpoint_test_included": true,
+  "last_error_fix_targeted_tests": 3,
+  "last_deployed_real_browser_test": "passed after final error-handling fix"
+}

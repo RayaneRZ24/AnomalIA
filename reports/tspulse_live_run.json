@@ -1,0 +1,10 @@
+{
+  "run_id": "a9d2f297-f026-43c6-9712-97c040555df5",
+  "machine": "machine-1-1",
+  "detector_version": "tspulse-v1",
+  "cursor_index": 628,
+  "analyzed_index": 628,
+  "detector_ready": true,
+  "recorded_alerts": 0,
+  "backend": "Docker service, official local safetensors, no route mocks"
+}

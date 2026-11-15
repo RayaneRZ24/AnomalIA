@@ -1,0 +1,7 @@
+{
+  "run_id": "47812a9c-8eda-42b5-b66c-2f06d62a426a",
+  "cursor_index": 3055,
+  "recorded_alerts": 0,
+  "first_alert": null,
+  "backend": "Docker, official weights, no mocked responses"
+}

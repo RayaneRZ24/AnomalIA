@@ -1,0 +1,72 @@
+{
+  "frozen_before_confirmation_predictions": true,
+  "production_default": "robust-mad-v1; unchanged",
+  "protocol_sha256": "7687da63fd0afe13739886793dd19b769cae1d61d1f427d8825ac4b00ac535a0",
+  "selected_candidate": "mad-global-v2",
+  "validation": {
+    "mad-global-v2": {
+      "alerts": 1619,
+      "f1": 0.22099958864664748,
+      "fn": 5525,
+      "fp": 39925,
+      "incidents": 95,
+      "machines": 7,
+      "macro_f1": 0.17556039118483538,
+      "missed_incidents": 37,
+      "normal_point_false_positive_rate": 0.2516181076805758,
+      "precision": 0.1390278616406452,
+      "recall": 0.5385065152021383,
+      "samples": 170645,
+      "tn": 118748,
+      "tp": 6447
+    },
+    "mad-local-global-v1": {
+      "alerts": 1604,
+      "f1": 0.3275972920842631,
+      "fn": 7641,
+      "fp": 10138,
+      "incidents": 95,
+      "machines": 7,
+      "macro_f1": 0.2568342395018442,
+      "missed_incidents": 39,
+      "normal_point_false_positive_rate": 0.06389240765599692,
+      "precision": 0.2993296012163937,
+      "recall": 0.361760775141998,
+      "samples": 170645,
+      "tn": 148535,
+      "tp": 4331
+    },
+    "pca-joint-v1": {
+      "alerts": 197,
+      "f1": 0.37806232442673293,
+      "fn": 6185,
+      "fp": 12855,
+      "incidents": 95,
+      "machines": 7,
+      "macro_f1": 0.2647680636921959,
+      "missed_incidents": 60,
+      "normal_point_false_positive_rate": 0.08101567374411525,
+      "precision": 0.3104280656581912,
+      "recall": 0.48337788172402274,
+      "samples": 170645,
+      "tn": 145818,
+      "tp": 5787
+    },
+    "robust-mad-v1": {
+      "alerts": 1983,
+      "f1": 0.20193285859613427,
+      "fn": 4429,
+      "fp": 55193,
+      "incidents": 95,
+      "machines": 7,
+      "macro_f1": 0.20823224508452992,
+      "missed_incidents": 27,
+      "normal_point_false_positive_rate": 0.34784115760085205,
+      "precision": 0.12023399642948228,
+      "recall": 0.6300534580688273,
+      "samples": 170645,
+      "tn": 103480,
+      "tp": 7543
+    }
+  }
+}

@@ -76,6 +76,9 @@ class Telemetry:
         if method == "pca-joint-v1":
             from smartops.multivariate import fit_multivariate
             return fit_multivariate(reference, self.scenario.features, sha256(path.read_bytes()).hexdigest())
+        if method == "tspulse-v1":
+            from smartops.tspulse import fit_tspulse
+            return fit_tspulse(reference, self.scenario.features, sha256(path.read_bytes()).hexdigest())
         if method != "robust-mad-v1":
             raise ValueError("Unknown detector")
         return fit_reference(reference, self.scenario.features, sha256(path.read_bytes()).hexdigest())

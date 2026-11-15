@@ -19,7 +19,7 @@ class CreateRun(BaseModel):
     request_id: UUID
     scenario_id: UUID
     speed: float = Field(default=10, ge=1, le=60, allow_inf_nan=False)
-    detector_name: Literal["robust-mad-v1", "pca-joint-v1"] = "robust-mad-v1"
+    detector_name: Literal["robust-mad-v1", "pca-joint-v1", "tspulse-v1"] = "robust-mad-v1"
 
 
 class Command(BaseModel):
@@ -32,6 +32,10 @@ def call(request, method, *args):
     manager = request.app.state.replay
     try:
         return getattr(manager, method)(*args)
+    except ReplayError as error:
+        if error.code == "ANALYSIS_UNAVAILABLE":
+            manager.interrupt()
+        raise
     except SQLAlchemyError:
         manager.interrupt()
         raise ReplayError(503, "STORAGE_UNAVAILABLE", "Le stockage est temporairement indisponible.") from None

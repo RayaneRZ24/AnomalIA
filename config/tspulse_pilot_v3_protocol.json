@@ -1,0 +1,38 @@
+{
+  "config": {
+    "channel_batch": 16,
+    "context": 512,
+    "fit_fraction": 0.8,
+    "horizon": 16,
+    "inference": "non-overlapping 16-horizon blocks; past only; no rescoring history",
+    "minimum_threshold": 3.0,
+    "persistence": 3,
+    "quantile": 0.995,
+    "recovery": 5,
+    "reference_stride": 128,
+    "scale_floor": 0.001,
+    "score": "max absolute forecast error / fixed train error scale; independent channels"
+  },
+  "date": "2026-11-14",
+  "decision": "global max channel score, persistence 3, recovery 5; no point adjustment; first 512 test points count as negative",
+  "machines": [
+    "machine-1-1",
+    "machine-2-1",
+    "machine-3-1"
+  ],
+  "model_revision": "2e64fcdc2a06d3565dfadaf0065c0ab5055f80f2",
+  "packages": {
+    "granite-tsfm": "0.3.12",
+    "torch": "2.11.0+cpu",
+    "transformers": "4.57.6"
+  },
+  "parameters": "no model training; 80/20 train; uniform 16-horizon reference blocks every 128 points; full test scoring; no test-label threshold fitting",
+  "runtime": "CPU one thread, channel batch 16; v1 slow and v2 memory failure before metrics; original protocols retained",
+  "source_sha256": {
+    "scripts/evaluate_tspulse.py": "fea45e7a7ac109ffff09e3484536a57045917bfe9ba2bbdb4bd73a093992dae3",
+    "src/smartops/tspulse.py": "7530438a24634bd56ee7b066a16c9774a54f49f3e4ad4498a086fba60380a4d2"
+  },
+  "status": "exploratory; previously examined SMD; pilot is not the 28-machine benchmark",
+  "version": "tspulse-v1",
+  "weights_sha256": "57fa03b67d1473a7253ac37801b24c391d1fa931395db986743e2f59e556b9ac"
+}

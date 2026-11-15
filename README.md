@@ -38,6 +38,17 @@ les alertes et leurs mesures justificatives. Leur précision reste faible :
 il sert de référence expérimentale, pas de garantie de panne. Voir
 [la référence](docs_informatifs/detection.md) et
 [la comparaison PCA](docs_informatifs/comparaison_detecteurs.md).
+Le [diagnostic détaillé des erreurs](docs_informatifs/diagnostic_detecteurs.md)
+identifie les longues fausses alertes, les variables associées et les incidents
+manqués. Le [protocole des prochaines expériences](docs_informatifs/validation_experimentale.md)
+précise les limites d’une validation sur un test SMD déjà examiné.
+Une [étude de calibration globale et de référence temporelle](docs_informatifs/etude_calibration.md)
+compare deux variantes hors ligne avec une règle de choix fixée avant les mesures.
+Une [étude de référence protégée](docs_informatifs/etude_reference_protegee.md)
+teste ensuite le gel de l’adaptation en présence d’un écart suspect, avec une
+référence historique fixe.
+L’[intégration TSPulse](docs_informatifs/integration_tspulse.md) ajoute les poids
+préentraînés officiels, un scoring causal et la préparation des profils par machine.
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }

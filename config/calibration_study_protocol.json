@@ -1,0 +1,80 @@
+{
+  "annotation_access": "both candidate predictions completed per machine before labels; no parameter changes after results",
+  "baseline_config": {
+    "fit_fraction": 0.8,
+    "minimum_fit_points": 100,
+    "minimum_validation_points": 20,
+    "minimum_z": 6.0,
+    "persistence": 3,
+    "recovery": 5,
+    "scale_floor": 0.001,
+    "validation_quantile": 0.995
+  },
+  "baseline_report_sha256": "7acc5e64384aabd70cdec1afc38c3e17e8e40e1dd8f6e560646ec61872431bd0",
+  "candidates": [
+    "mad-global-v2",
+    "mad-local-global-v1"
+  ],
+  "config": {
+    "global_quantile": 0.995,
+    "history_window": 128,
+    "local_reference": "median of previous 128 observations, excluding current observation",
+    "local_start": "independent warmup per published split; no train/test continuity assumed",
+    "mad_config": {
+      "fit_fraction": 0.8,
+      "minimum_fit_points": 100,
+      "minimum_validation_points": 20,
+      "minimum_z": 6.0,
+      "persistence": 3,
+      "recovery": 5,
+      "scale_floor": 0.001,
+      "validation_quantile": 0.995
+    },
+    "minimum_multiplier": 1.0
+  },
+  "confirmation": "report both fixed candidates; never reselect; selected candidate must again satisfy recall >= 0.5 and precision > baseline",
+  "date": "2026-11-12",
+  "metrics": "pointwise union of feature alerts; no point adjustment; previously exposed confirmation is not an independent test",
+  "minimum_validation_and_confirmation_recall": 0.5,
+  "reference": "published train only; 80/20 chronological after local warmup, if any; no fitting on test",
+  "roles": {
+    "machine-1-1": "validation",
+    "machine-1-2": "confirmation",
+    "machine-1-3": "confirmation",
+    "machine-1-4": "development",
+    "machine-1-5": "development",
+    "machine-1-6": "validation",
+    "machine-1-7": "confirmation",
+    "machine-1-8": "confirmation",
+    "machine-2-1": "validation",
+    "machine-2-2": "validation",
+    "machine-2-3": "confirmation",
+    "machine-2-4": "development",
+    "machine-2-5": "validation",
+    "machine-2-6": "confirmation",
+    "machine-2-7": "confirmation",
+    "machine-2-8": "validation",
+    "machine-2-9": "development",
+    "machine-3-1": "development",
+    "machine-3-10": "development",
+    "machine-3-11": "development",
+    "machine-3-2": "development",
+    "machine-3-3": "development",
+    "machine-3-4": "development",
+    "machine-3-5": "validation",
+    "machine-3-6": "development",
+    "machine-3-7": "development",
+    "machine-3-8": "development",
+    "machine-3-9": "development"
+  },
+  "seed": "smartops-calibration-study-2026-11-12",
+  "selection": "highest validation precision among candidates with recall >= 0.5 and precision > baseline; else none; freeze before confirmation",
+  "source_sha256": {
+    "scripts/diagnose_detectors.py": "0e8dfd6a11b08ad701d2c4fa646f75d4feafab6c471f4fa98753839f73a6054b",
+    "scripts/study_calibration.py": "8c83d4511b9a1db5e215261c9f3d77ab53737bccdcd706039c27fc8fe5eaeac5",
+    "src/smartops/detection.py": "be82b5c93c74eb58d6d240a49af48901d05b378919fe57ad669ef52b2ade2075",
+    "src/smartops/experiments.py": "bd6fd885f23d7b814cccba8f822167d2d4a84395bbb4c2a4870189828024913c"
+  },
+  "status": "exploratory; all SMD test machines previously examined",
+  "warmup": "local candidate: first 128 points per split unavailable; test warmup counted as negative, never excluded from metrics"
+}

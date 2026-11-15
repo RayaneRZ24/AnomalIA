@@ -1,0 +1,40 @@
+{
+  "candidate": "mad-protected-ewma-v1",
+  "eligible_after_validation": true,
+  "frozen_before_new_confirmation_predictions": true,
+  "protocol_sha256": "89e38adfd9c955f675a4f6f231813a770f1a1e2650da7669b63abceef570db3f",
+  "validation": {
+    "mad-protected-ewma-v1": {
+      "alerts": 1662,
+      "f1": 0.2268546153022024,
+      "fn": 4561,
+      "fp": 45954,
+      "incidents": 95,
+      "machines": 7,
+      "macro_f1": 0.2410532913660843,
+      "missed_incidents": 30,
+      "normal_point_false_positive_rate": 0.2896144901779131,
+      "precision": 0.13887379368499952,
+      "recall": 0.6190277313732041,
+      "samples": 170645,
+      "tn": 112719,
+      "tp": 7411
+    },
+    "robust-mad-v1": {
+      "alerts": 1983,
+      "f1": 0.20193285859613427,
+      "fn": 4429,
+      "fp": 55193,
+      "incidents": 95,
+      "machines": 7,
+      "macro_f1": 0.20823224508452992,
+      "missed_incidents": 27,
+      "normal_point_false_positive_rate": 0.34784115760085205,
+      "precision": 0.12023399642948228,
+      "recall": 0.6300534580688273,
+      "samples": 170645,
+      "tn": 103480,
+      "tp": 7543
+    }
+  }
+}

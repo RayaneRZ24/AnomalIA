@@ -59,12 +59,28 @@ Les preuves contiennent les valeurs et statistiques de référence, jamais des l
 ## Choix de méthode
 
 `detector_name` vaut `robust-mad-v1` par défaut ou `pca-joint-v1` pour la méthode
-combinée. Le choix est conservé dans le run et entre dans la clé de contenu
+combinée, ou `tspulse-v1` pour les poids préentraînés TSPulse. Le choix est conservé dans le run et entre dans la clé de contenu
 idempotent. Une valeur inconnue est rejetée (422). Il ne peut pas changer pendant
 un run : créer une nouvelle lecture après arrêt. Le run expose ce choix et la
 version de profil effectivement ajustée. Les preuves PCA contiennent `method`,
 les scores combinés, leurs seuils et les trois contributions principales. La
 variable dominante sert à la navigation ; la plage individuelle est descriptive.
+
+TSPulse ajoute `detector_warmup=512` et `detector_ready` au run. Le premier score
+est à l’index 512 ; le contexte précédent est lu mais ne produit pas de décision.
+Le démarrage calibre une référence absente ou charge son cache vérifié. Une
+indisponibilité du modèle ou de sa référence renvoie 503 `MODEL_UNAVAILABLE`,
+sans rendre la lecture active. Une erreur d’inférence renvoie
+`ANALYSIS_UNAVAILABLE` et la lecture est interrompue sans publier de curseur
+partiellement analysé. Le proxy et le client autorisent 15 minutes pour ce
+démarrage, avec suspension des consultations pendant la préparation.
+
+Les preuves TSPulse contiennent `method`, la valeur observée, la prévision,
+le score et son seuil, les contributions par indicateur et une plage descriptive.
+Elles ne contiennent ni probabilité de panne ni vérité terrain. L’état JSON
+persiste le contexte passé et les prévisions encore attendues ; ces dernières
+ne sont pas les futures observations réelles. Les paramètres et les poids
+proviennent uniquement de la référence et du checkpoint figé.
 
 
 ## Navigation des alertes
