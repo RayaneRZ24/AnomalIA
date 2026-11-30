@@ -56,13 +56,17 @@ seuil, bornes et observation de détection. Un arrêt ou une fin de lecture ne c
 pas une alerte avec un faux état de rétablissement. Les lectures antérieures sans
 profil ne sont pas analysées rétroactivement.
 
-## Incidents et diagnostic à implémenter
+## Incidents et diagnostic disponibles
 
-Le regroupement entre variables et le diagnostic de cause restent à développer.
-Une alerte actuelle indique un écart à examiner, sans certifier une cause ou une
-panne. Les recommandations proviendront de procédures vérifiables. La comparaison
-avec PCA est réalisée sous protocole figé : voir [la comparaison](comparaison_detecteurs.md).
-La migration 0005 conserve le choix de méthode dans le run.
+`smartops.incidents` regroupe les alertes visibles jusqu’au curseur (écart d’au plus
+30 observations), classe les indicateurs par écart à leur seuil, attribue une signature,
+une sévérité et des vérifications issues d’un catalogue fixe. `smartops.agent` propose
+un diagnostic par modèle de langage, borné à des outils en lecture seule et validé,
+avec repli sur les règles. Une alerte indique un écart à examiner, sans certifier une
+cause ou une panne. La comparaison avec PCA est réalisée sous protocole figé : voir
+[la comparaison](comparaison_detecteurs.md). Détails et mesures :
+[incidents et diagnostic](incidents_diagnostic.md). La migration 0005 conserve le choix
+de méthode dans le run.
 
 ## Invariants
 

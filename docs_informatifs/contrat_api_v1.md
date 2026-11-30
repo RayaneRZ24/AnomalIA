@@ -16,6 +16,8 @@ des dates artificielles. La vitesse est exprimée en observations par seconde r�
 | GET | `/api/v1/runs/{id}/events` | SSE, reprise avec Last-Event-ID |
 | GET | `/api/v1/runs/{id}/metrics` | feature, from_index, to_index, limit, cursor |
 | GET | `/api/v1/runs/{id}/alerts` | Alertes et preuves, offset et limit (1 à 500) |
+| GET | `/api/v1/runs/{id}/incidents` | Incidents regroupés jusqu’au curseur ; `corroborated`, offset et limit (1 à 200) |
+| POST | `/api/v1/runs/{id}/incidents/{incident_id}/diagnosis` | Diagnostic de l’agent ou par règles ; 404 `INCIDENT_NOT_FOUND` |
 
 Une collection de mesures contient `items`, `effective_to_index`, `next_cursor`.
 Chaque point contient `sample_index`, `value` et `observed`. La limite par défaut
@@ -93,3 +95,11 @@ la détection, limitée aux observations déjà lues. Le repère indique la dét
 sélectionnée. Le retour aux dernières observations rétablit la fenêtre courante.
 Les autres repères correspondent uniquement aux alertes de la page courante ;
 les compteurs ne sont pas limités à cette page.
+
+## Incidents et diagnostic
+
+Un incident porte l’identifiant de sa première alerte détectée ; il reste stable tant
+que l’incident grandit. Il est recalculé à chaque lecture à partir des alertes visibles
+jusqu’au curseur confirmé. Le diagnostic indique `mode` (`agent` ou `regles`) et `model`.
+Les vérifications citées appartiennent toujours au catalogue renvoyé dans `checks`.
+Voir [incidents et diagnostic](incidents_diagnostic.md).
