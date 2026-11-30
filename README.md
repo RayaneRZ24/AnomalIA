@@ -58,12 +58,23 @@ docker compose up --build -d
 Interface : <http://localhost:3000>. API : <http://localhost:18000/docs>.
 Voir [le guide de démarrage](docs_informatifs/demarrage.md).
 
+## Incidents et agent de diagnostic
+
+Les alertes proches sont regroupées en **incidents** : indicateurs classés, explication,
+signature, sévérité et **vérifications recommandées**. Un **agent de diagnostic** peut
+examiner un incident avec des outils en lecture seule et proposer des hypothèses. Il
+fonctionne avec toute API compatible OpenAI, dont des offres gratuites (Groq, Gemini,
+Ollama local), à renseigner dans `.env` ; sans modèle, le diagnostic par règles est utilisé.
+Sur les 28 machines, MAD passe de 5 297 alertes à 371 incidents corroborés, dont 38 % sont
+corrects, et l’indicateur présenté en premier est juste dans 72 % des cas. Résultats, protocole et
+limites : [incidents et diagnostic](docs_informatifs/incidents_diagnostic.md).
+
 ## Prochaines étapes
 
 1. Consolider une validation indépendante des résultats exploratoires.
-2. Réduire les fausses alertes sans ajuster les seuils sur les annotations de test.
-3. Regrouper les alertes en incidents et enrichir les explications.
-4. Ajouter les recommandations vérifiables.
+2. Réduire les fausses alertes sans ajuster les seuils sur les annotations de test,
+   en particulier les incidents MAD trop longs.
+3. Évaluer les réponses de l’agent avec un modèle configuré.
 
 La [conception préliminaire](docs_informatifs/conception_preliminaire.md), la
 [conception détaillée](docs_informatifs/conception_detaillee.md) et le

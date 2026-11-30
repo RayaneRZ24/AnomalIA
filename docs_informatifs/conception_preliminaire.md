@@ -36,5 +36,5 @@ flowchart LR
 Conserver `train` et `test` séparés par machine. Réserver une validation chronologique
 sur `train`. Rapporter résultats par machine et globalement ; délais en observations.
 Le socle, l’adaptateur SMD, la relecture par index et les vues par machine sont
-implémentés. Le détecteur robuste et les alertes persistantes sont disponibles ;
-les incidents, le diagnostic et les recommandations restent à implémenter.
+implémentés. Le détecteur robuste et les alertes persistantes sont disponibles,
+ainsi que les incidents, les explications, les recommandations et l’agent de diagnostic.

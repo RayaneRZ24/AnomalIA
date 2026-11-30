@@ -10,6 +10,8 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import SQLAlchemyError
 
+from smartops.agent import Toolbox, diagnose
+from smartops.incidents import CHECKS
 from smartops.replay import ReplayError
 
 logger = logging.getLogger("smartops.replay_api")
@@ -126,3 +128,26 @@ def alerts(request: Request, identifier: UUID, offset: int = Query(default=0, ge
            limit: int = Query(default=100, ge=1, le=500),
            resource: Literal["cpu", "memory", "disk", "network"] | None = None):
     return call(request, "alerts", identifier, offset, limit, resource)
+
+
+@router.get("/runs/{identifier}/incidents")
+def incidents(request: Request, identifier: UUID, offset: int = Query(default=0, ge=0, le=MAX_OFFSET),
+              limit: int = Query(default=50, ge=1, le=200), corroborated: bool = False):
+    return call(request, "incidents", identifier, offset, limit, corroborated)
+
+
+@router.post("/runs/{identifier}/incidents/{incident_id}/diagnosis")
+def diagnosis(request: Request, identifier: UUID, incident_id: UUID):
+    incident, metrics, cursor, previous, references = call(request, "diagnosis_context", identifier, incident_id)
+    client = getattr(request.app.state, "llm", None)
+    key = (str(identifier), incident["id"], incident["alert_count"], incident["end_index"], incident["status"])
+    cache = getattr(request.app.state, "diagnoses", None)
+    if cache is None:
+        cache = request.app.state.diagnoses = {}
+    if key not in cache:
+        toolbox = Toolbox(incident, metrics, cursor, previous, references)
+        result = diagnose(incident, toolbox, client, getattr(client, "model", None))
+        if len(cache) > 256:
+            cache.clear()
+        cache[key] = {**result, "incident_id": incident["id"], "checks": {c: CHECKS[c] for c in result["verifications"]}}
+    return cache[key]

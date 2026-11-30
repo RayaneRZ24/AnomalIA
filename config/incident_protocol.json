@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-30",
+  "explanation": "HitRate@100% and @150% of interpretation dimensions within the ranked indicators of the overlapping incidents; random baseline = k / 38",
+  "incident_config": {
+    "corroboration_indicators": 2,
+    "critical_ratio": 4.0,
+    "critical_resources": 3,
+    "major_indicators": 2,
+    "major_ratio": 2.0,
+    "merge_gap": 30
+  },
+  "incident_match": "an incident [start_index, end_index] is correct if it overlaps a labelled anomaly segment",
+  "incident_version": "incident-grouping-v1",
+  "methods": [
+    "robust-mad-v1",
+    "pca-joint-v1"
+  ],
+  "roles": "reused from config/calibration_study_protocol.json (development / validation / confirmation)",
+  "segment_recall": "a labelled segment is found if at least one incident overlaps it",
+  "selection": "per method, the variant with the highest validation incident F1 whose validation segment recall is at least 0.5; otherwise 'all'. Frozen before confirmation is read.",
+  "status": "exploratory; all SMD test machines were examined by earlier studies",
+  "variants": {
+    "all": "every incident",
+    "corroborated": "incidents with at least two distinct alerting indicators"
+  }
+}

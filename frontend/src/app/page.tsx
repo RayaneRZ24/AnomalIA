@@ -4,8 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Layers3, RefreshCw, Play, Pause, Square, Cpu, MemoryStick, HardDrive, Network, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AlertsPanel } from "@/components/alerts-panel";
+import { IncidentsPanel } from "@/components/incidents-panel";
 import { MetricChart } from "@/components/metric-chart";
-import { api, groups, number, states, type Scenario, type Run, type Page, type MetricPoint, type AlertPage, type DetectorName, type Alert } from "@/lib/replay";
+import { api, groups, number, states, type Scenario, type Run, type Page, type MetricPoint, type AlertPage, type DetectorName, type Alert, type Incident, type IncidentPage } from "@/lib/replay";
 
 export default function Home() {
   const cache = useQueryClient();
@@ -24,6 +25,8 @@ export default function Home() {
   const [alertOffset, setAlertOffset] = useState(0);
   const [alertResource, setAlertResource] = useState("");
   const [focusedAlert, setFocusedAlert] = useState<Alert | null>(null);
+  // Default chosen on validation machines only (reports/incident_evaluation.json): MAD shows corroborated incidents.
+  const [corroboratedChoice, setCorroboratedOnly] = useState<boolean | null>(null);
   useEffect(() => {
     if (!runs.data || initialized) return;
     const existing = runs.data.items.find(r => ["running", "paused"].includes(r.status)) ?? runs.data.items[0];
@@ -68,6 +71,19 @@ export default function Home() {
     enabled: !!runId && !preparing, gcTime: 10000,
     placeholderData: (previous, query) => query?.queryKey[1] === runId && query?.queryKey[3] === alertOffset && query?.queryKey[5] === alertResource ? previous : undefined,
   });
+  const corroboratedOnly = corroboratedChoice ?? (run?.detector_name ?? detector) === "robust-mad-v1";
+  const incidents = useQuery({
+    queryKey: ["incidents", runId, cursor, run?.status, corroboratedOnly],
+    queryFn: () => api<IncidentPage>(`/runs/${runId}/incidents?limit=50${corroboratedOnly ? "&corroborated=true" : ""}`),
+    enabled: !!runId && !preparing && cursor !== null, gcTime: 10000,
+    placeholderData: (previous, query) => query?.queryKey[1] === runId && query?.queryKey[4] === corroboratedOnly ? previous : undefined,
+  });
+  function focusIncident(incident: Incident) {
+    const lead = incident.indicators[0];
+    setGroup(lead.resource); setFeature(lead.feature_id);
+    setFocusedAlert({ id: incident.id, detected_index: incident.detected_index } as Alert);
+    document.getElementById("indicators-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
   const action = useMutation({ mutationFn: async (stop: boolean) => {
     let current = run;
     if (!stop && (!current || !["created", "running", "paused"].includes(current.status))) {
@@ -108,6 +124,7 @@ export default function Home() {
           <div className="resource-tabs" role="group" aria-label="Ressources">{Object.entries(groups).map(([key, name]) => { const Icon = icons[key as keyof typeof icons]; return <button key={key} aria-pressed={group === key} className={group === key ? "selected" : ""} onClick={() => { setGroup(key); setFeature(""); setFocusedAlert(null); }}><Icon size={17} />{name}<small>{alerts.data?.resource_counts?.[key]?.total ?? 0} alertes</small></button>; })}</div>
           <div className="content-grid"><section className="panel" id="indicators-panel"><div className="panel-heading"><div><h2>{feature?.label ?? "Indicateurs"}</h2><p>{scenario?.display_name} · {feature?.id}</p></div><select aria-label="Indicateur" value={feature?.id ?? ""} onChange={e => { setFeature(e.target.value); setFocusedAlert(null); }}>{features.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}</select></div>{focusedAlert ? <div className="chart-context" role="status"><span>Alerte sélectionnée · Détection #{number(focusedAlert.detected_index)}</span><button onClick={() => setFocusedAlert(null)}>Revenir aux dernières observations</button></div> : <div className="chart-context" role="status"><span>{!alerts.data?.detector_version ? "Analyse non démarrée." : `${alerts.data.feature_counts?.[feature?.id ?? ""] ?? 0} alertes sur cet indicateur · ${alerts.data.resource_counts?.[group]?.total ?? 0} sur le composant ${groups[group]}.`}</span></div>}<MetricChart points={points} label={feature?.label ?? "Indicateur"} cursor={chartEnd} detections={focusedAlert ? [focusedAlert.detected_index] : alerts.data?.items.filter(a => a.feature_id === feature?.id).map(a => a.detected_index) ?? []} /><div className="panel-foot"><span>Valeur normalisée · 0–1</span><span>{points.length} observations affichées · {focusedAlert ? "repère de l’alerte sélectionnée" : "repères des alertes de la page courante"}</span></div></section>
             <section className="panel"><div className="panel-heading"><h2>Machines</h2></div><label className="machine-search"><Search size={14} /><input aria-label="Rechercher une machine" placeholder="Rechercher une machine…" value={search} onChange={e => setSearch(e.target.value)} /></label><div className="service-selector machine-list">{scenarios.data?.items.filter(s => s.display_name.toLowerCase().includes(search.toLowerCase())).map(s => <button key={s.id} className={scenario?.id === s.id ? "selected" : ""} disabled={active || action.isPending} onClick={() => chooseMachine(s.id)}><span>{s.display_name}</span><small>{s.features.length} indicateurs</small></button>)}</div></section></div>
+          <IncidentsPanel runId={runId} data={incidents.data} loading={preparing || incidents.isFetching} corroborated={corroboratedOnly} onCorroborated={setCorroboratedOnly} onSelect={focusIncident} />
           <AlertsPanel contextProgress={warming ? { count: Math.min(count, contextLength), total: contextLength } : undefined} resource={alertResource} onResource={value => { setAlertResource(value); setAlertOffset(0); }} data={alerts.data} loading={preparing || alerts.isFetching} offset={alertOffset} onPage={setAlertOffset} onSelect={alert => { setGroup(alert.resource); setFeature(alert.feature_id); setFocusedAlert(alert); document.getElementById("indicators-panel")?.scrollIntoView({ behavior: "smooth", block: "center" }); }} />
           <section className="panel observations-panel"><div className="panel-heading"><h2>{focusedAlert ? "Observations autour de l’alerte" : "Dernières observations"}</h2><span className="muted">{feature?.label}</span></div><div className="observations-scroll"><table><thead><tr><th>Index d’observation</th><th>Valeur normalisée</th></tr></thead><tbody>{points.slice(-8).reverse().map(p => <tr key={p.sample_index}><td>#{number(p.sample_index)}</td><td>{p.value === null ? "Indisponible" : number(p.value)}</td></tr>)}</tbody></table>{!points.length && <p className="empty-logs">Aucune observation disponible.</p>}</div></section>
         </>}

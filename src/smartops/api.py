@@ -18,6 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from smartops import __version__
+from smartops.agent import client_from_settings
 from smartops.config import Settings
 from smartops.storage import IntegrationProbe, database_ready, make_engine
 from smartops.replay import ReplayError, ReplayManager
@@ -50,7 +51,8 @@ def unavailable() -> HTTPException:
 
 
 def create_app(settings: Settings | None = None, engine: Engine | None = None,
-               monitoring_dir: Path | None = None, worker_enabled: bool = True, monotonic=None) -> FastAPI:
+               monitoring_dir: Path | None = None, worker_enabled: bool = True, monotonic=None,
+               llm_client=None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         owned = engine is None
@@ -59,6 +61,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None,
         root = monitoring_dir if monitoring_dir is not None else (resolved.monitoring_dir if resolved else Path("data/monitoring-smd"))
         options = {"monotonic": monotonic} if monotonic else {}
         app.state.replay = ReplayManager(app.state.engine, root, **options)
+        app.state.llm = llm_client if llm_client is not None else (client_from_settings(resolved) if resolved else None)
         if await run_in_threadpool(database_ready, app.state.engine):
             await run_in_threadpool(app.state.replay.recover)
 

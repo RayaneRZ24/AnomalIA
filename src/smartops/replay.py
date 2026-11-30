@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from smartops.storage import Alert, ReplayOperation, ReplayRun, RunEvent
 from smartops.detection import observe
+from smartops.incidents import VERSION as INCIDENT_VERSION, group_alerts
 from smartops.telemetry import Registry
 
 
@@ -270,16 +271,52 @@ class ReplayManager:
                     feature_counts[feature] = feature_counts.get(feature, 0) + count
                 filtered = (*condition, Alert.resource == resource) if resource else condition
                 rows = session.scalars(select(Alert).where(*filtered).order_by(Alert.detected_index.desc(), Alert.feature_id, Alert.id).offset(offset).limit(limit))
-                items = [{"id": str(a.id), "feature_id": a.feature_id, "feature_label": a.feature_label,
-                          "resource": a.resource, "status": a.status, "start_index": a.start_index,
-                          "detected_index": a.detected_index, "last_anomalous_index": a.last_anomalous_index,
-                          "closed_index": a.closed_index, "peak_score": a.peak_score, "evidence": a.evidence} for a in rows]
+                items = [self._alert(a) for a in rows]
                 total = session.scalar(select(func.count()).select_from(Alert).where(*filtered))
                 active_count = session.scalar(select(func.count()).select_from(Alert).where(*condition, Alert.status == "active"))
                 return {"items": items, "total": total, "active_count": active_count,
                         "resource_counts": resource_counts, "feature_counts": feature_counts,
                         "cursor_index": run.cursor_index, "analyzed_index": run.analyzed_index,
                         "detector_version": run.detector_profile.get("version") if run.detector_profile else None}
+
+    @staticmethod
+    def _alert(a):
+        return {"id": str(a.id), "feature_id": a.feature_id, "feature_label": a.feature_label,
+                "resource": a.resource, "status": a.status, "start_index": a.start_index,
+                "detected_index": a.detected_index, "last_anomalous_index": a.last_anomalous_index,
+                "closed_index": a.closed_index, "peak_score": a.peak_score, "evidence": a.evidence}
+
+    def _incidents(self, session, run):
+        visible = run.cursor_index if run.cursor_index is not None else -1
+        rows = session.scalars(select(Alert).where(Alert.run_id == run.id, Alert.detected_index <= visible))
+        return group_alerts([self._alert(a) for a in rows])
+
+    def incidents(self, identifier, offset=0, limit=50, corroborated_only=False):
+        with self.lock:
+            self.recover()
+            with Session(self.engine) as session:
+                run = self._get(session, identifier)
+                everything = self._incidents(session, run)
+                shown = [i for i in everything if i["corroborated"] or not corroborated_only]
+                shown.sort(key=lambda i: (i["status"] != "active", -i["detected_index"]))
+                return {"items": shown[offset:offset + limit], "total": len(shown), "all_total": len(everything),
+                        "active_count": sum(i["status"] == "active" for i in shown),
+                        "alert_count": sum(i["alert_count"] for i in everything),
+                        "cursor_index": run.cursor_index, "version": INCIDENT_VERSION}
+
+    def diagnosis_context(self, identifier, incident_id):
+        """Collect everything the agent may read, so the slow LLM call runs without the lock."""
+        with self.lock:
+            self.recover()
+            with Session(self.engine) as session:
+                run = self._get(session, identifier)
+                everything = self._incidents(session, run)
+                incident = next((i for i in everything if i["id"] == str(incident_id)), None)
+                if incident is None:
+                    fail(404, "INCIDENT_NOT_FOUND", "Incident introuvable pour cette lecture.")
+                references = (run.detector_profile or {}).get("features", {})
+                previous = [i for i in everything if i["end_index"] < incident["start_index"]]
+                return incident, self._data(run).metrics, run.cursor_index, previous, references
 
     def _data(self, run):
         sid = str(run.scenario_id)
