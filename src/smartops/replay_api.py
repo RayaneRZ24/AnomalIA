@@ -126,3 +126,10 @@ def alerts(request: Request, identifier: UUID, offset: int = Query(default=0, ge
            limit: int = Query(default=100, ge=1, le=500),
            resource: Literal["cpu", "memory", "disk", "network"] | None = None):
     return call(request, "alerts", identifier, offset, limit, resource)
+
+
+@router.get("/runs/{identifier}/incidents")
+def incidents(request: Request, identifier: UUID, offset: int = Query(default=0, ge=0, le=MAX_OFFSET),
+              limit: int = Query(default=50, ge=1, le=200), corroborated: bool = False):
+    return call(request, "incidents", identifier, offset, limit, corroborated)
+
