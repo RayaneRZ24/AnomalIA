@@ -114,6 +114,7 @@ test("une alerte ancienne ouvre sa période et les filtres distinguent les compo
     if (url.pathname.endsWith("/scenarios")) return route.fulfill({ json: { items: [{ id: "machine", display_name: "Machine", sample_count: 20001, features }] } });
     if (url.pathname.endsWith("/runs")) return route.fulfill({ json: { items: [run] } });
     if (url.pathname.endsWith("/events")) return route.fulfill({ contentType: "text/event-stream", body: "" });
+    if (url.pathname.endsWith("/incidents")) return route.fulfill({ json: { items: [], total: 0, all_total: 0, active_count: 0, alert_count: 0, cursor_index: run.cursor_index, version: "test" } });
     if (url.pathname.endsWith("/alerts")) {
       const component = url.searchParams.get("resource");
       return route.fulfill({ json: { items: component === "disk" || !component ? [alert] : [], total: component === "memory" ? 0 : component === "disk" ? 1 : 52, active_count: 0, resource_counts, feature_counts: { cpu_r: 51, disk_r: 1 }, analyzed_index: 20000, detector_version: "robust-mad-v1" } });
@@ -128,7 +129,7 @@ test("une alerte ancienne ouvre sa période et les filtres distinguent les compo
   await page.goto("/");
   const filters = page.getByRole("group", { name: "Filtrer les alertes par composant" });
   await filters.getByRole("button", { name: /Disque/ }).click();
-  await expect(page.locator(".alert-entry")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Alertes de surveillance" }).locator(".alert-entry")).toHaveCount(1);
   await page.getByRole("group", { name: "Ressources" }).getByRole("button", { name: /Disque/ }).click();
   await expect(page.locator(".chart-context")).toContainText("0 alertes sur cet indicateur · 1 sur le composant Disque");
   const historical = page.waitForResponse(response => response.url().includes("/metrics?") && response.url().includes("from_index=800"));
@@ -141,7 +142,7 @@ test("une alerte ancienne ouvre sa période et les filtres distinguent les compo
   await page.getByRole("button", { name: "Revenir aux dernières observations" }).click();
   await expect(page.locator(".observations-scroll tbody tr").first()).toContainText(/20.000/);
   await filters.getByRole("button", { name: /Mémoire/ }).click();
-  await expect(page.locator(".alerts-empty")).toContainText("Aucune alerte détectée pour le composant Mémoire");
+  await expect(page.getByRole("region", { name: "Alertes de surveillance" }).locator(".alerts-empty")).toContainText("Aucune alerte détectée pour le composant Mémoire");
   await filters.getByRole("button", { name: /Tous/ }).click();
   await page.getByRole("button", { name: "Plus anciennes" }).click();
   await filters.getByRole("button", { name: /Disque/ }).click();
@@ -185,6 +186,7 @@ test("TSPulse attend son contexte puis affiche les preuves du score préentraîn
       return route.fulfill({ json: run });
     }
     if (url.pathname.endsWith("/events")) return route.fulfill({ contentType: "text/event-stream", body: "" });
+    if (url.pathname.endsWith("/incidents")) return route.fulfill({ json: { items: [], total: 0, all_total: 0, active_count: 0, alert_count: 0, cursor_index: run.cursor_index, version: "test" } });
     if (url.pathname.endsWith("/alerts")) return route.fulfill({ json: { items: run.detector_ready ? [alert] : [], total: run.detector_ready ? 1 : 0, active_count: run.detector_ready ? 1 : 0, resource_counts: { cpu: { total: run.detector_ready ? 1 : 0, active: run.detector_ready ? 1 : 0 } }, feature_counts: { cpu_r: run.detector_ready ? 1 : 0 }, analyzed_index: run.cursor_index, detector_version: "tspulse-v1" } });
     if (url.pathname.endsWith("/metrics")) {
       const end = Number(url.searchParams.get("to_index"));
@@ -202,13 +204,13 @@ test("TSPulse attend son contexte puis affiche les preuves du score préentraîn
   expect(readsDuringPreparation).toBe(0);
   releasePreparation();
   await expect(page.locator(".analysis-context")).toContainText("128 / 512 observations");
-  await expect(page.locator(".alerts-empty")).toContainText("Les alertes seront disponibles une fois le contexte complet");
-  await expect(page.locator(".alerts-empty")).not.toContainText("Aucune alerte détectée");
+  await expect(page.getByRole("region", { name: "Alertes de surveillance" }).locator(".alerts-empty")).toContainText("Les alertes seront disponibles une fois le contexte complet");
+  await expect(page.getByRole("region", { name: "Alertes de surveillance" }).locator(".alerts-empty")).not.toContainText("Aucune alerte détectée");
   expect(requestedMethod).toBe("tspulse-v1");
   run = { ...run, status: "paused", cursor_index: 650, detector_ready: true };
   await page.getByRole("button", { name: "Actualiser", exact: true }).click();
   await expect(page.locator(".analysis-context")).toHaveCount(0);
-  await expect(page.locator(".alert-entry")).toContainText("écart combiné");
+  await expect(page.getByRole("region", { name: "Alertes de surveillance" }).locator(".alert-entry")).toContainText("écart combiné");
   await expect(page.getByLabel("Méthode d’analyse", { exact: true })).toHaveValue("tspulse-v1");
   await expect(page.getByLabel("Méthode d’analyse", { exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Voir les mesures", exact: true }).click();
