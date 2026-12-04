@@ -20,7 +20,7 @@ export function IncidentsPanel({ runId, data, loading, corroborated, onCorrobora
   return <section className="panel incidents-panel" aria-label="Incidents">
     <div className="panel-heading"><div><h2>Incidents</h2><p>Alertes proches regroupées · {number(data?.alert_count ?? 0)} alertes en {number(data?.all_total ?? 0)} incidents.</p></div><span className="alert-count">{data?.active_count ?? 0} en cours</span></div>
     <div className="alert-filters" role="group" aria-label="Filtrer les incidents"><button aria-pressed={!corroborated} onClick={() => onCorroborated(false)}>Tous<span>{data?.all_total ?? 0}</span></button><button aria-pressed={corroborated} onClick={() => onCorroborated(true)}>Plusieurs indicateurs{corroborated && <span>{data?.total ?? 0}</span>}</button></div>
-    {!data?.items.length ? <div className="alerts-empty">{loading ? "Regroupement en cours…" : "Aucun incident pour le moment."}</div> : <div className="alert-list">{data.items.map(incident => {
+    {!data?.items?.length ? <div className="alerts-empty">{loading ? "Regroupement en cours…" : "Aucun incident pour le moment."}</div> : <div className="alert-list">{data.items.map(incident => {
       const result = diagnoses[incident.id];
       const expanded = open === incident.id;
       return <article className={`alert-entry incident-entry ${incident.status === "active" ? "is-active" : ""}`} key={incident.id}>
