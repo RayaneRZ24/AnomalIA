@@ -16,7 +16,8 @@ import numpy as np
 from smartops.incidents import CHECKS, SIGNATURES
 
 logger = logging.getLogger("smartops.agent")
-MAX_STEPS = 5
+MAX_STEPS = 8
+MODEL_ATTEMPTS = 2
 MAX_WINDOW = 2000
 CONFIDENCE = ("faible", "moyenne", "élevée")
 
@@ -130,18 +131,38 @@ def _parse(content):
     return json.loads(content[start:end + 1])
 
 
+MAX_RATE_LIMIT_RETRIES = 3
+MAX_RETRY_DELAY = 20.
+
+
+def _retry_delay(header, attempt):
+    try:
+        delay = float(header)
+    except (TypeError, ValueError):
+        delay = 2. ** (attempt + 1)
+    return min(max(delay, .5), MAX_RETRY_DELAY)
+
+
 class OpenAICompatibleClient:
     def __init__(self, base_url, model, api_key=None, timeout=30.):
         self.url, self.model, self.key, self.timeout = base_url.rstrip("/") + "/chat/completions", model, api_key, timeout
 
     def __call__(self, messages, tools):
         body = json.dumps({"model": self.model, "messages": messages, "tools": tools, "temperature": 0.1}).encode()
-        headers = {"Content-Type": "application/json"}
+        # Some providers (Groq behind Cloudflare) reject urllib's default User-Agent with 403 / 1010.
+        headers = {"Content-Type": "application/json", "User-Agent": "SmartOps-Agent/0.1"}
         if self.key:
             headers["Authorization"] = f"Bearer {self.key}"
-        request = urllib.request.Request(self.url, data=body, headers=headers, method="POST")
-        with urllib.request.urlopen(request, timeout=self.timeout) as response:
-            return json.loads(response.read())["choices"][0]["message"]
+        for attempt in range(MAX_RATE_LIMIT_RETRIES + 1):
+            request = urllib.request.Request(self.url, data=body, headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    return json.loads(response.read())["choices"][0]["message"]
+            except urllib.error.HTTPError as error:
+                # Free tiers limit tokens per minute; a multi-step diagnosis often hits it briefly.
+                if error.code != 429 or attempt == MAX_RATE_LIMIT_RETRIES:
+                    raise
+                time.sleep(_retry_delay(error.headers.get("retry-after"), attempt))
 
 
 def diagnose(incident, toolbox, client=None, model_name=None):
@@ -152,33 +173,45 @@ def diagnose(incident, toolbox, client=None, model_name=None):
     context = {key: incident[key] for key in ("id", "status", "start_index", "end_index", "severity", "resources", "explanation")}
     context["indicateurs"] = [{k: i[k] for k in ("feature_id", "label", "resource", "severity_ratio")} for i in incident["indicators"][:12]]
     context["signature_regles"] = incident["signature"]
-    messages = [{"role": "system", "content": SYSTEM},
-                {"role": "user", "content": "Incident à diagnostiquer :\n" + json.dumps(context, ensure_ascii=False)}]
-    calls = []
-    try:
-        for _ in range(MAX_STEPS):
-            message = client(messages, TOOLS)
-            requested = message.get("tool_calls") or []
-            if not requested:
-                result = validate(_parse(message.get("content")), incident)
-                return {"mode": "agent", "model": model_name, **result, "outils_utilises": calls,
-                        "duree_s": round(time.monotonic() - started, 2)}
-            messages.append({"role": "assistant", "content": message.get("content") or "", "tool_calls": requested})
-            for call in requested:
-                name = call["function"]["name"]
-                try:
-                    arguments = json.loads(call["function"].get("arguments") or "{}")
-                except json.JSONDecodeError:
-                    arguments = {}
-                calls.append(name)
-                messages.append({"role": "tool", "tool_call_id": call["id"],
-                                 "content": json.dumps(toolbox.call(name, arguments), ensure_ascii=False)})
-        raise ValueError("too many steps")
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-        logger.warning("LLM diagnosis unavailable, using rules: %s", type(error).__name__)
-        fallback = rule_diagnosis(incident)
-        fallback["limites"] = "Le modèle de langage n’a pas répondu correctement ; diagnostic par règles."
-        return fallback
+    prompt = "Incident à diagnostiquer :\n" + json.dumps(context, ensure_ascii=False)
+    for attempt in range(MODEL_ATTEMPTS):
+        calls = []
+        try:
+            result = _investigate(prompt, incident, toolbox, client, calls)
+            return {"mode": "agent", "model": model_name, **result, "outils_utilises": calls,
+                    "duree_s": round(time.monotonic() - started, 2)}
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+            code = getattr(error, "code", None)
+            logger.warning("LLM diagnosis attempt %d failed: %s%s", attempt + 1, type(error).__name__,
+                           f" {code}" if code else "")
+            # Malformed model output (bad JSON, misnamed tool -> HTTP 400) is worth one fresh attempt;
+            # network, authentication or quota errors are not.
+            model_error = isinstance(error, (ValueError, KeyError, TypeError, AttributeError)) or code == 400
+            if not model_error:
+                break
+    fallback = rule_diagnosis(incident)
+    fallback["limites"] = "Le modèle de langage n’a pas répondu correctement ; diagnostic par règles."
+    return fallback
+
+
+def _investigate(prompt, incident, toolbox, client, calls):
+    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
+    for _ in range(MAX_STEPS):
+        message = client(messages, TOOLS)
+        requested = message.get("tool_calls") or []
+        if not requested:
+            return validate(_parse(message.get("content")), incident)
+        messages.append({"role": "assistant", "content": message.get("content") or "", "tool_calls": requested})
+        for call in requested:
+            name = call["function"]["name"]
+            try:
+                arguments = json.loads(call["function"].get("arguments") or "{}")
+            except json.JSONDecodeError:
+                arguments = {}
+            calls.append(name)
+            messages.append({"role": "tool", "tool_call_id": call["id"],
+                             "content": json.dumps(toolbox.call(name, arguments), ensure_ascii=False)})
+    raise ValueError("too many steps")
 
 
 def client_from_settings(settings):
