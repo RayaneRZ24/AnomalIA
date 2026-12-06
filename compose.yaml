@@ -51,7 +51,10 @@ services:
       retries: 12
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org/}
     environment:
       BACKEND_URL: http://backend:8000
     ports:
