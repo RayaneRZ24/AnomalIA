@@ -43,7 +43,7 @@ le verrou de relecture, mais l’appel au modèle s’exécute hors verrou : un 
 bloque jamais la relecture. Un incident inchangé n’est pas renvoyé au modèle (cache).
 
 N’importe quelle API compatible OpenAI convient. Offres gratuites possibles :
-Groq (`llama-3.3-70b-versatile`), Google Gemini (`gemini-2.5-flash`), OpenRouter
+Groq (`openai/gpt-oss-120b`), Google Gemini (`gemini-2.5-flash`), OpenRouter
 (modèles `:free`) ou Ollama en local, sans clé et sans sortie de données. Voir
 `.env.example`. Seules des mesures normalisées et anonymes de SMD sont transmises.
 Les offres gratuites ont des quotas et peuvent conserver les requêtes selon leurs
