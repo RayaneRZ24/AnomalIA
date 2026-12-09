@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 
-test("TSPulse utilise le modèle réel dans le service déployé", async ({ page }) => {
+test("TSPulse utilise le modèle réel dans le service déployé", async ({ page }, testInfo) => {
   test.skip(process.env.E2E_TSPULSE_REAL !== "1", "Requires official weights and a prepared SMD pilot profile");
   test.setTimeout(180_000);
   const errors: string[] = [];
@@ -37,8 +37,8 @@ test("TSPulse utilise le modèle réel dans le service déployé", async ({ page
       expect(alert.evidence.sample_index).toBeLessThanOrEqual(paused.cursor_index);
       expect(Number.isFinite(alert.evidence.score)).toBe(true);
     }
-    await page.screenshot({ path: "../reports/tspulse_live.png", fullPage: true });
-    await writeFile("../reports/tspulse_live_run.json", JSON.stringify({
+    await page.screenshot({ path: testInfo.outputPath("tspulse-live.png"), fullPage: true });
+    await writeFile(testInfo.outputPath("tspulse-live-run.json"), JSON.stringify({
       run_id: run.id, machine: "machine-1-1", detector_version: paused.detector_version,
       cursor_index: paused.cursor_index, analyzed_index: paused.analyzed_index,
       detector_ready: paused.detector_ready, recorded_alerts: alerts.total,

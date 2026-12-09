@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("les machines se rejouent par observation avec pause et reprise", async ({ page }) => {
+test("les machines se rejouent par observation avec pause et reprise", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/");
@@ -31,7 +31,7 @@ test("les machines se rejouent par observation avec pause et reprise", async ({ 
     await page.getByRole("button", { name: "Voir les mesures", exact: true }).first().click();
     await expect(page.locator(".alert-evidence").first()).toBeVisible();
     await expect(page.getByLabel("Machine", { exact: true })).toBeDisabled();
-    await page.screenshot({ path: "../reports/interface_smd.png", fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath("interface.png"), fullPage: true });
     const memory = page.getByRole("group", { name: "Ressources" }).getByRole("button", { name: /Mémoire/ });
     await memory.click();
     await expect(memory).toHaveAttribute("aria-pressed", "true");

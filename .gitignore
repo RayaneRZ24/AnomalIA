@@ -12,6 +12,7 @@ node_modules/
 .next/
 dist/
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 playwright-report/
