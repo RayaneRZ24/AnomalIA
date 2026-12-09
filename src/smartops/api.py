@@ -61,6 +61,8 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None,
         app.state.engine = engine or make_engine(resolved.database_url.get_secret_value())
         root = monitoring_dir if monitoring_dir is not None else (resolved.monitoring_dir if resolved else Path("data/monitoring-smd"))
         options = {"monotonic": monotonic} if monotonic else {}
+        if resolved and resolved.cursor_signing_key:
+            options["cursor_secret"] = resolved.cursor_signing_key.get_secret_value().encode()
         app.state.replay = ReplayManager(app.state.engine, root, **options)
         app.state.llm = llm_client if llm_client is not None else (client_from_settings(resolved) if resolved else None)
         app.state.diagnoses = DiagnosisCache()

@@ -1,5 +1,6 @@
 """One replay owner, monotonic time, atomic cursor updates, and bounded data access."""
 import base64
+from contextlib import contextmanager
 from hashlib import sha256
 import hmac
 import json
@@ -9,7 +10,7 @@ from threading import RLock
 import time
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -41,9 +42,11 @@ class ReplayClock:
 
 
 class ReplayManager:
-    def __init__(self, engine, root: Path, monotonic=time.monotonic):
+    def __init__(self, engine, root: Path, monotonic=time.monotonic, cursor_secret=None):
         self.engine, self.registry, self.now = engine, Registry(root), monotonic
-        self.lock, self.secret = RLock(), secrets.token_bytes(32)
+        if cursor_secret is not None and (not isinstance(cursor_secret, bytes) or len(cursor_secret) < 32):
+            raise ValueError("cursor_secret must contain at least 32 bytes")
+        self.lock, self.secret = RLock(), cursor_secret or secrets.token_bytes(32)
         self.active_id, self.clock, self.cache = None, None, None
         self.recovered = False
 
@@ -73,6 +76,9 @@ class ReplayManager:
         session.add(RunEvent(run_id=run.id, payload=self._public(run)))
 
     def recover(self):
+        # Once recovery has committed, readers need not wait for the inference lock.
+        if self.recovered:
+            return
         with self.lock:
             if self.recovered:
                 return
@@ -84,6 +90,15 @@ class ReplayManager:
                         self._event(session, run)
                 session.commit()
             self.recovered = True
+
+    @contextmanager
+    def _reader(self):
+        """A committed snapshot, including cursor and alert evidence, without the worker lock."""
+        self.recover()
+        with self.engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection:
+            with Session(bind=connection) as session, session.begin():
+                session.execute(text("SET TRANSACTION READ ONLY"))
+                yield session
 
     def interrupt(self):
         with self.lock:
@@ -132,17 +147,13 @@ class ReplayManager:
                 return result, True
 
     def list_runs(self):
-        with self.lock:
-            self.recover()
-            with Session(self.engine) as session:
-                runs = session.scalars(select(ReplayRun).order_by(ReplayRun.created_at.desc(), ReplayRun.id).limit(50))
-                return [self._public(run) for run in runs if str(run.scenario_id) in self.registry.scenarios]
+        with self._reader() as session:
+            runs = session.scalars(select(ReplayRun).order_by(ReplayRun.created_at.desc(), ReplayRun.id).limit(50))
+            return [self._public(run) for run in runs if str(run.scenario_id) in self.registry.scenarios]
 
     def read(self, identifier):
-        with self.lock:
-            self.recover()
-            with Session(self.engine) as session:
-                return self._public(self._get(session, identifier))
+        with self._reader() as session:
+            return self._public(self._get(session, identifier))
 
     def command(self, identifier, key, action):
         with self.lock:
@@ -257,27 +268,25 @@ class ReplayManager:
         run.detector_state, run.analyzed_index = state, run.cursor_index
 
     def alerts(self, identifier, offset=0, limit=100, resource=None):
-        with self.lock:
-            self.recover()
-            with Session(self.engine) as session:
-                run = self._get(session, identifier)
-                condition = (Alert.run_id == run.id, Alert.detected_index <= (run.cursor_index if run.cursor_index is not None else -1))
-                counts = session.execute(select(Alert.resource, Alert.feature_id, Alert.status, func.count()).where(*condition).group_by(Alert.resource, Alert.feature_id, Alert.status)).all()
-                resource_counts = {key: {"total": 0, "active": 0} for key in ("cpu", "memory", "disk", "network")}
-                feature_counts = {}
-                for component, feature, status, count in counts:
-                    resource_counts[component]["total"] += count
-                    resource_counts[component]["active"] += count if status == "active" else 0
-                    feature_counts[feature] = feature_counts.get(feature, 0) + count
-                filtered = (*condition, Alert.resource == resource) if resource else condition
-                rows = session.scalars(select(Alert).where(*filtered).order_by(Alert.detected_index.desc(), Alert.feature_id, Alert.id).offset(offset).limit(limit))
-                items = [self._alert(a) for a in rows]
-                total = session.scalar(select(func.count()).select_from(Alert).where(*filtered))
-                active_count = session.scalar(select(func.count()).select_from(Alert).where(*condition, Alert.status == "active"))
-                return {"items": items, "total": total, "active_count": active_count,
-                        "resource_counts": resource_counts, "feature_counts": feature_counts,
-                        "cursor_index": run.cursor_index, "analyzed_index": run.analyzed_index,
-                        "detector_version": run.detector_profile.get("version") if run.detector_profile else None}
+        with self._reader() as session:
+            run = self._get(session, identifier)
+            condition = (Alert.run_id == run.id, Alert.detected_index <= (run.cursor_index if run.cursor_index is not None else -1))
+            counts = session.execute(select(Alert.resource, Alert.feature_id, Alert.status, func.count()).where(*condition).group_by(Alert.resource, Alert.feature_id, Alert.status)).all()
+            resource_counts = {key: {"total": 0, "active": 0} for key in ("cpu", "memory", "disk", "network")}
+            feature_counts = {}
+            for component, feature, status, count in counts:
+                resource_counts[component]["total"] += count
+                resource_counts[component]["active"] += count if status == "active" else 0
+                feature_counts[feature] = feature_counts.get(feature, 0) + count
+            filtered = (*condition, Alert.resource == resource) if resource else condition
+            rows = session.scalars(select(Alert).where(*filtered).order_by(Alert.detected_index.desc(), Alert.feature_id, Alert.id).offset(offset).limit(limit))
+            items = [self._alert(a) for a in rows]
+            total = session.scalar(select(func.count()).select_from(Alert).where(*filtered))
+            active_count = session.scalar(select(func.count()).select_from(Alert).where(*condition, Alert.status == "active"))
+            return {"items": items, "total": total, "active_count": active_count,
+                    "resource_counts": resource_counts, "feature_counts": feature_counts,
+                    "cursor_index": run.cursor_index, "analyzed_index": run.analyzed_index,
+                    "detector_version": run.detector_profile.get("version") if run.detector_profile else None}
 
     @staticmethod
     def _alert(a):
@@ -292,87 +301,86 @@ class ReplayManager:
         return group_alerts([self._alert(a) for a in rows])
 
     def incidents(self, identifier, offset=0, limit=50, corroborated_only=False):
-        with self.lock:
-            self.recover()
-            with Session(self.engine) as session:
-                run = self._get(session, identifier)
-                everything = self._incidents(session, run)
-                shown = [i for i in everything if i["corroborated"] or not corroborated_only]
-                shown.sort(key=lambda i: (i["status"] != "active", -i["detected_index"]))
-                return {"items": shown[offset:offset + limit], "total": len(shown), "all_total": len(everything),
-                        "active_count": sum(i["status"] == "active" for i in shown),
-                        "alert_count": sum(i["alert_count"] for i in everything),
-                        "cursor_index": run.cursor_index, "version": INCIDENT_VERSION}
+        with self._reader() as session:
+            run = self._get(session, identifier)
+            everything = self._incidents(session, run)
+            shown = [i for i in everything if i["corroborated"] or not corroborated_only]
+            shown.sort(key=lambda i: (i["status"] != "active", -i["detected_index"]))
+            return {"items": shown[offset:offset + limit], "total": len(shown), "all_total": len(everything),
+                    "active_count": sum(i["status"] == "active" for i in shown),
+                    "alert_count": sum(i["alert_count"] for i in everything),
+                    "cursor_index": run.cursor_index, "version": INCIDENT_VERSION}
 
     def diagnosis_context(self, identifier, incident_id):
         """Collect everything the agent may read, so the slow LLM call runs without the lock."""
-        with self.lock:
-            self.recover()
-            with Session(self.engine) as session:
-                run = self._get(session, identifier)
-                everything = self._incidents(session, run)
-                incident = next((i for i in everything if i["id"] == str(incident_id)), None)
-                if incident is None:
-                    fail(404, "INCIDENT_NOT_FOUND", "Incident introuvable pour cette lecture.")
-                references = (run.detector_profile or {}).get("features", {})
-                previous = [i for i in everything if i["end_index"] < incident["start_index"]]
-                return incident, self._data(run).metrics, run.cursor_index, previous, references
+        with self._reader() as session:
+            run = self._get(session, identifier)
+            everything = self._incidents(session, run)
+            incident = next((i for i in everything if i["id"] == str(incident_id)), None)
+            if incident is None:
+                fail(404, "INCIDENT_NOT_FOUND", "Incident introuvable pour cette lecture.")
+            profile = run.detector_profile or {}
+            references = profile.get("features", {})
+            if profile.get("version") == "tspulse-v1":
+                references = {feature: {**reference, "detector_version": "tspulse-v1",
+                                        "global_threshold": profile["threshold"]}
+                              for feature, reference in references.items()}
+            previous = [i for i in everything if i["end_index"] < incident["start_index"]]
+            return incident, self._data(run).metrics, run.cursor_index, previous, references
 
     def _data(self, run):
         sid = str(run.scenario_id)
-        if self.cache is None or self.cache.scenario.id != sid:
+        cached = self.cache
+        if cached is None or cached.scenario.id != sid:
             try:
-                self.cache = self.registry.load(sid)
+                cached = self.registry.load(sid)
             except (OSError, ValueError, KeyError):
                 fail(503, "TELEMETRY_UNAVAILABLE", "Les observations de cette session sont indisponibles.")
-        return self.cache
+            self.cache = cached
+        return cached
 
     def _token(self, payload):
         raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
         return base64.urlsafe_b64encode(raw + hmac.digest(self.secret, raw, "sha256")).decode()
 
     def page(self, identifier, feature, begin, end, limit, token):
-        with self.lock:
-            self.recover()
-            with Session(self.engine) as session:
-                run = self._get(session, identifier)
-                scope = self._digest([str(identifier), feature, begin, end])
-                if feature not in {f["id"] for f in self.registry.scenarios[str(run.scenario_id)].features}:
-                    fail(404, "SIGNAL_NOT_FOUND", "Indicateur introuvable.")
-                offset = 0
-                if run.cursor_index is None:
-                    return {"items": [], "effective_to_index": None, "next_cursor": None}
-                boundary = min(end if end is not None else run.cursor_index, run.cursor_index)
-                start = begin if begin is not None else max(self.registry.scenarios[str(run.scenario_id)].start_index, boundary - 499)
-                if token:
-                    try:
-                        decoded = base64.b64decode(token.encode(), altchars=b"-_", validate=True)
-                        raw, signature = decoded[:-32], decoded[-32:]
-                        if not hmac.compare_digest(hmac.digest(self.secret, raw, "sha256"), signature):
-                            raise ValueError()
-                        payload = json.loads(raw)
-                        if payload["scope"] != scope or payload["end"] > run.cursor_index:
-                            raise ValueError()
-                        start, boundary, offset = payload["start"], payload["end"], payload["offset"]
-                    except (ValueError, KeyError, TypeError):
-                        fail(409, "INVALID_CURSOR", "Cette page n'est plus disponible. Actualisez les observations.")
-                if start > boundary:
-                    fail(422, "INVALID_WINDOW", "La période demandée est invalide.")
-                data = self._data(run)
-                items, more = data.metric_page(feature, start, boundary, offset, limit)
-                continuation = self._token({"scope": scope, "start": start, "end": boundary, "offset": offset + len(items)}) if more else None
-                return {"items": items, "effective_to_index": boundary, "next_cursor": continuation}
+        with self._reader() as session:
+            run = self._get(session, identifier)
+            scope = self._digest([str(identifier), feature, begin, end])
+            if feature not in {f["id"] for f in self.registry.scenarios[str(run.scenario_id)].features}:
+                fail(404, "SIGNAL_NOT_FOUND", "Indicateur introuvable.")
+            offset = 0
+            if run.cursor_index is None:
+                return {"items": [], "effective_to_index": None, "next_cursor": None}
+            boundary = min(end if end is not None else run.cursor_index, run.cursor_index)
+            start = begin if begin is not None else max(self.registry.scenarios[str(run.scenario_id)].start_index, boundary - 499)
+            if token:
+                try:
+                    decoded = base64.b64decode(token.encode(), altchars=b"-_", validate=True)
+                    raw, signature = decoded[:-32], decoded[-32:]
+                    if not hmac.compare_digest(hmac.digest(self.secret, raw, "sha256"), signature):
+                        raise ValueError()
+                    payload = json.loads(raw)
+                    if payload["scope"] != scope or payload["end"] > run.cursor_index:
+                        raise ValueError()
+                    start, boundary, offset = payload["start"], payload["end"], payload["offset"]
+                except (ValueError, KeyError, TypeError):
+                    fail(409, "INVALID_CURSOR", "Cette page n'est plus disponible. Actualisez les observations.")
+            if start > boundary:
+                fail(422, "INVALID_WINDOW", "La période demandée est invalide.")
+            data = self._data(run)
+            items, more = data.metric_page(feature, start, boundary, offset, limit)
+            continuation = self._token({"scope": scope, "start": start, "end": boundary, "offset": offset + len(items)}) if more else None
+            return {"items": items, "effective_to_index": boundary, "next_cursor": continuation}
 
     def events(self, identifier, after=None):
-        with self.lock:
-            self.recover()
-            with Session(self.engine) as session:
-                run = self._get(session, identifier)
-                if after is None:
-                    latest = session.scalar(select(func.max(RunEvent.sequence)).where(RunEvent.run_id == run.id)) or 0
-                    return [(latest, self._public(run))]
-                previous = session.get(RunEvent, after)
-                if previous is None or previous.run_id != run.id:
-                    fail(409, "INVALID_EVENT_CURSOR", "Actualisez cette exécution pour rétablir la connexion.")
-                rows = session.scalars(select(RunEvent).where(RunEvent.run_id == run.id, RunEvent.sequence > after).order_by(RunEvent.sequence).limit(500))
-                return [(row.sequence, row.payload) for row in rows]
+        with self._reader() as session:
+            run = self._get(session, identifier)
+            if after is None:
+                latest = session.scalar(select(func.max(RunEvent.sequence)).where(RunEvent.run_id == run.id)) or 0
+                return [(latest, self._public(run))]
+            previous = session.get(RunEvent, after)
+            if previous is None or previous.run_id != run.id:
+                fail(409, "INVALID_EVENT_CURSOR", "Actualisez cette exécution pour rétablir la connexion.")
+            rows = session.scalars(select(RunEvent).where(RunEvent.run_id == run.id, RunEvent.sequence > after).order_by(RunEvent.sequence).limit(500))
+            return [(row.sequence, row.payload) for row in rows]

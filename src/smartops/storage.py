@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import BigInteger, DateTime, Float, ForeignKey, Integer, String, Uuid, create_engine, func, select
+from sqlalchemy import BigInteger, DateTime, Float, ForeignKey, Index, Integer, String, Uuid, create_engine, func, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -51,6 +51,8 @@ class RunEvent(Base):
 
 class Alert(Base):
     __tablename__ = "alerts"
+    __table_args__ = (Index("ix_alerts_run_detected", "run_id", "detected_index"),
+                      Index("ix_alerts_run_status", "run_id", "status"))
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     run_id: Mapped[UUID] = mapped_column(ForeignKey("replay_runs.id"), index=True)
     feature_id: Mapped[str] = mapped_column(String(100))
