@@ -19,6 +19,7 @@ services:
 
   migrate:
     image: smartops-backend
+    build: .
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-smartops}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-smartops}
     command: ["alembic", "upgrade", "head"]
@@ -36,9 +37,13 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-30}
+      CURSOR_SIGNING_KEY: ${CURSOR_SIGNING_KEY:-}
+      SMARTOPS_TSPULSE_PROFILES_DIR: /app/data/tspulse-profiles
     volumes:
       - ./data/monitoring-smd:/app/data/monitoring-smd:ro
-      - ./data/models/tspulse:/app/data/models/tspulse
+      - ./data/models/tspulse:/app/data/models/tspulse:ro
+      - tspulse_profiles:/app/data/tspulse-profiles
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -70,3 +75,4 @@ services:
 
 volumes:
   postgres_data:
+  tspulse_profiles:

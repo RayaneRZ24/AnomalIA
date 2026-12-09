@@ -6,7 +6,6 @@ import pandas as pd
 import pytest
 
 from smartops import tspulse
-from tests.test_postgres import database
 
 FEATURES = [{"id": "cpu_r", "label": "CPU", "group": "cpu", "unit": "normalized"},
             {"id": "mem_u", "label": "Memory", "group": "memory", "unit": "normalized"}]
@@ -76,6 +75,22 @@ def test_profile_uses_reference_only_and_cache_is_bound_to_inputs(monkeypatch, t
         tspulse.fit_tspulse(reference, FEATURES, "reference-hash")
 
 
+def test_deployed_cache_is_writable_separately_and_reuses_prepared_profiles(monkeypatch, tmp_path):
+    weights, runtime = tmp_path / "weights", tmp_path / "runtime"
+    monkeypatch.setenv("SMARTOPS_TSPULSE_DIR", str(weights))
+    monkeypatch.delenv("SMARTOPS_TSPULSE_PROFILES_DIR", raising=False)
+    monkeypatch.setattr(tspulse, "forecast_windows", fake_forecast)
+    monkeypatch.setattr(tspulse, "load_model", lambda: None)
+    reference = series(2000)
+    prepared = tspulse.fit_tspulse(reference, FEATURES, "prepared")
+    monkeypatch.setenv("SMARTOPS_TSPULSE_PROFILES_DIR", str(runtime))
+    assert tspulse.fit_tspulse(reference, FEATURES, "prepared") == prepared
+    assert not runtime.exists()  # Reuse must not rewrite read-only weights or recalibrate.
+    generated = tspulse.fit_tspulse(reference, FEATURES, "new-reference")
+    assert (runtime / f"{generated['cache_key']}.json").is_file()
+    assert not (weights / "profiles" / f"{generated['cache_key']}.json").exists()
+
+
 @pytest.mark.model
 def test_official_checkpoint_forecasts_are_finite_and_causal():
     if not (tspulse.model_dir() / "model.safetensors").exists():
@@ -138,6 +153,10 @@ def test_tspulse_api_warmup_persistence_and_database_state(database, tmp_path, m
         alerts = client.get(url + "/alerts").json()
         assert alerts["total"] == 1 and alerts["items"][0]["detected_index"] == 522
         assert alerts["items"][0]["evidence"]["method"] == tspulse.VERSION
+        incident = client.get(url + "/incidents").json()["items"][0]
+        context = client.app.state.replay.diagnosis_context(created.json()["id"], incident["id"])
+        assert context[-1]["cpu_r"]["global_threshold"] == fitted["threshold"]
+        assert "global_threshold" not in fitted["features"]["cpu_r"]
         assert command("pause").status_code == 200
         now[0] = 600
         assert client.get(url).json()["cursor_index"] == 524

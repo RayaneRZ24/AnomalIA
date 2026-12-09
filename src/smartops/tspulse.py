@@ -80,10 +80,13 @@ def forecast_series(values, stride=None):
 
 def fit_tspulse(frame, features, reference_hash):
     key = sha256(json.dumps([reference_hash, features, CONFIG, REVISION, WEIGHTS_SHA256], sort_keys=True).encode()).hexdigest()
-    folder = model_dir() / "profiles"
+    folder = Path(os.environ.get("SMARTOPS_TSPULSE_PROFILES_DIR", str(model_dir() / "profiles")))
     path = folder / f"{key}.json"
-    if path.exists():
-        cached = json.loads(path.read_text(encoding="utf-8"))
+    # Prepared profiles beside the read-only weights remain reusable after deployment.
+    prepared = model_dir() / "profiles" / path.name
+    existing = path if path.exists() else prepared
+    if existing.exists():
+        cached = json.loads(existing.read_text(encoding="utf-8"))
         fingerprint = cached.pop("fingerprint")
         if sha256(json.dumps(cached, sort_keys=True).encode()).hexdigest() != fingerprint:
             raise ValueError("TSPulse profile checksum mismatch")
