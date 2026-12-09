@@ -18,13 +18,41 @@ Avec Docker Desktop démarré :
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-docker compose up --build -d
+docker compose build backend
+docker compose build frontend
+docker compose up -d
 ```
 
 Interface : <http://localhost:3000>. API : <http://localhost:18000/docs>.
 PostgreSQL local : port 15432. Le backend monte seulement `data/monitoring-smd`, en
 lecture seule. Si le registre est vide, aucune session ne peut être démarrée et
 l’interface affiche un état vide sans série de substitution.
+
+Les constructions sont séparées pour réduire les pointes de mémoire sur un poste
+de développement. Attendre la fin de chaque commande avant la suivante. Les essais
+opérateur et le déroulé de présentation sont dans [la recette finale](recette_finale.md).
+Les délais réseau de construction sont augmentés pour les gros fichiers CPU,
+avec deux téléchargements simultanés au maximum ([variables uv](https://docs.astral.sh/uv/reference/environment/)).
+
+Le service `migrate` possède sa propre déclaration de construction de l'image backend,
+ce qui permet aussi le premier démarrage par `docker compose up -d` sans image préexistante.
+Sous Linux comme sous Docker Desktop, les poids TSPulse sont montés en lecture seule.
+Les profils générés sont écrits dans le volume nommé `tspulse_profiles`, initialisé
+avec le propriétaire UID 10001 à `/app/data/tspulse-profiles`. Les profils déjà préparés
+près des poids restent réutilisés ; aucun `chmod 777` du dossier hôte n'est nécessaire.
+
+Pour conserver les curseurs de pagination entre redémarrages, définir dans `.env`
+`CURSOR_SIGNING_KEY` avec un secret aléatoire d'au moins 32 caractères, identique
+entre les démarrages. Sans cette valeur, une clé éphémère est générée. Ne pas publier
+le fichier `.env` ni la clé. Les lectures utilisent des transactions PostgreSQL
+`REPEATABLE READ` en lecture seule, indépendantes du verrou des calculs du worker.
+
+Contrôles rapides avant construction :
+
+```powershell
+uv run --no-sync ruff check src scripts tests migrations
+npm --prefix frontend run typecheck
+```
 
 `uv run --no-sync pytest -q` lance les tests Python. Les tests PostgreSQL exigent
 `TEST_DATABASE_URL` et créent des schémas isolés. Ne pas afficher ni enregistrer les secrets.

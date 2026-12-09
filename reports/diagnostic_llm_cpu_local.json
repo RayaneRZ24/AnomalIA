@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-30",
+  "dataset": "SMD",
+  "machine_id": "machine-1-1",
+  "execution": "CPU, Docker stopped, 300 observations only",
+  "requested_model": "llama3.2:3b",
+  "cursor_index": 299,
+  "incident": {
+    "id": "d0806ec3-9f2c-416e-ae90-83c15df99238",
+    "version": "incident-grouping-v1",
+    "status": "closed",
+    "start_index": 169,
+    "detected_index": 171,
+    "end_index": 176,
+    "alert_count": 1,
+    "alert_ids": [
+      "d0806ec3-9f2c-416e-ae90-83c15df99238"
+    ],
+    "resources": [
+      "cpu"
+    ],
+    "indicators": [
+      {
+        "feature_id": "load_1",
+        "label": "Charge système · 1",
+        "resource": "cpu",
+        "severity_ratio": 1.054
+      }
+    ],
+    "corroborated": false,
+    "severity": "mineure",
+    "signature": {
+      "id": "cpu-load",
+      "title": "Charge CPU anormale"
+    },
+    "checks": [
+      {
+        "id": "CPU-1",
+        "text": "Lister les processus les plus consommateurs de CPU sur la période (top, pidstat) et les comparer à une période normale."
+      },
+      {
+        "id": "CPU-2",
+        "text": "Comparer la charge système (load 1/5/15) au nombre de cœurs pour distinguer une saturation d’un pic bref."
+      },
+      {
+        "id": "CPU-3",
+        "text": "Vérifier les tâches planifiées, déploiements ou traitements par lots déclenchés au même moment."
+      }
+    ],
+    "explanation": "Charge CPU anormale : 1 indicateur(s) en écart (CPU) sur 8 observations, de #169 à #176. Indicateur principal : Charge système · 1, à 1.1 fois son seuil. Hypothèse à vérifier : ces écarts ne prouvent pas une cause de panne."
+  },
+  "elapsed_s": 57.3,
+  "result": {
+    "mode": "agent",
+    "model": "llama3.2:3b",
+    "resume": "La charge système du CPU est anormale, avec un niveau de 1,1 fois son seuil. Il est nécessaire de vérifier les causes de cet écarts.",
+    "hypotheses": [
+      {
+        "cause": "Surcharge de processus",
+        "indicateurs": [
+          "load_1"
+        ],
+        "confiance": "faible"
+      }
+    ],
+    "verifications": [
+      "CPU-1",
+      "CPU-2",
+      "CPU-3"
+    ],
+    "limites": "Il est possible que cette surcharge soit due à une surcharge de processus.",
+    "outils_utilises": [
+      "lire_mesures"
+    ],
+    "duree_s": 57.3
+  },
+  "call_timeout_s": 50,
+  "total_budget_s": 60,
+  "model_unloaded_after_test": true
+}

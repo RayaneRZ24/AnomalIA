@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-30",
+  "dataset": "SMD",
+  "machine_id": "machine-1-1",
+  "run_id": "39c75dcc-8c05-4df6-be96-b4192f1664b2",
+  "incident_id": "f29ee998-4455-45af-825d-f3843aeb71ee",
+  "cursor_index": 254,
+  "http_status": 200,
+  "elapsed_s": 50.39,
+  "result": {
+    "mode": "regles",
+    "model": null,
+    "resume": "Charge CPU anormale : 1 indicateur(s) en écart (CPU) sur 8 observations, de #169 à #176. Indicateur principal : Charge système · 1, à 1.1 fois son seuil. Hypothèse à vérifier : ces écarts ne prouvent pas une cause de panne.",
+    "hypotheses": [
+      {
+        "cause": "Charge CPU anormale",
+        "indicateurs": [
+          "load_1"
+        ],
+        "confiance": "faible"
+      }
+    ],
+    "verifications": [
+      "CPU-1",
+      "CPU-2",
+      "CPU-3"
+    ],
+    "limites": "Le modèle de langage n’a pas répondu correctement ; diagnostic par règles.",
+    "incident_id": "f29ee998-4455-45af-825d-f3843aeb71ee",
+    "checks": {
+      "CPU-1": "Lister les processus les plus consommateurs de CPU sur la période (top, pidstat) et les comparer à une période normale.",
+      "CPU-2": "Comparer la charge système (load 1/5/15) au nombre de cœurs pour distinguer une saturation d’un pic bref.",
+      "CPU-3": "Vérifier les tâches planifiées, déploiements ou traitements par lots déclenchés au même moment."
+    }
+  },
+  "requested_model": "llama3.2:3b",
+  "call_timeout_s": 50,
+  "total_budget_s": 60,
+  "model_unloaded_after_test": true,
+  "preload_s": 56.28,
+  "execution": "API FastAPI TestClient, PostgreSQL and recorded SMD incident, Ollama GPU default"
+}

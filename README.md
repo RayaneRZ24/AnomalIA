@@ -1,4 +1,4 @@
-# SmartOps — Supervision intelligente d’infrastructures informatiques
+# AnomalIA — Supervision intelligente d’infrastructures informatiques
 
 **SMD — Server Machine Dataset est le seul dataset retenu pour le projet et ses prochaines étapes.**
 La version est figée dans [config/dataset.json](config/dataset.json), les variables dans
@@ -32,8 +32,9 @@ Les courbes et le tableau présentent les valeurs normalisées jusqu’au curseu
 Le registre préparé est sous `data/monitoring-smd` ; les annotations sont isolées sous
 `data/evaluation-smd`, jamais monté dans le backend. La cadence est celle de présentation,
 pas une fréquence physique d’origine. Les dates ne sont pas inventées.
-Deux méthodes sont disponibles avant lancement : **Par indicateur** (référence robuste)
-et **Indicateurs combinés** (PCA). Le détecteur choisi analyse les 38 variables et persiste
+Trois méthodes sont disponibles avant lancement : **Par indicateur** (référence robuste),
+**Indicateurs combinés** (PCA) et **TSPulse** (préentraîné, poids et profil requis).
+Le détecteur choisi analyse les 38 variables et persiste
 les alertes et leurs mesures justificatives. Leur précision reste faible :
 il sert de référence expérimentale, pas de garantie de panne. Voir
 [la référence](docs_informatifs/detection.md) et
@@ -56,17 +57,22 @@ docker compose up --build -d
 ```
 
 Interface : <http://localhost:3000>. API : <http://localhost:18000/docs>.
-Voir [le guide de démarrage](docs_informatifs/demarrage.md).
+Voir [le guide de démarrage](docs_informatifs/demarrage.md) et
+[la recette manuelle et la démonstration](docs_informatifs/recette_finale.md).
+Les contrôles réalisés et leurs limites sont dans
+[le compte rendu technique](docs_informatifs/validation_finale.md).
 
 ## Incidents et agent de diagnostic
 
 Les alertes proches sont regroupées en **incidents** : indicateurs classés, explication,
 signature, sévérité et **vérifications recommandées**. Un **agent de diagnostic** peut
 examiner un incident avec des outils en lecture seule et proposer des hypothèses. Il
-fonctionne avec toute API compatible OpenAI, dont des offres gratuites (Groq, Gemini,
-Ollama local), à renseigner dans `.env` ; sans modèle, le diagnostic par règles est utilisé.
+fonctionne avec un fournisseur compatible OpenAI prenant en charge les outils,
+à renseigner dans `.env` ; sans modèle, le diagnostic par règles est utilisé.
 Sur les 28 machines, MAD passe de 5 297 alertes à 371 incidents corroborés, dont 38 % sont
-corrects, et l’indicateur présenté en premier est juste dans 72 % des cas. Résultats, protocole et
+corrects. L'indicateur principal correspond aux annotations dans 71,6 % des 204 paires
+incident/anomalie qui se recouvrent ; ce n'est pas un taux de diagnostic de cause exacte.
+Résultats, protocole et
 limites : [incidents et diagnostic](docs_informatifs/incidents_diagnostic.md).
 
 ## Prochaines étapes
@@ -85,3 +91,19 @@ La [conception préliminaire](docs_informatifs/conception_preliminaire.md), la
 Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, ECharts, TanStack Query ;
 FastAPI/Pydantic ; PostgreSQL, SQLAlchemy, Psycopg 3, Alembic et Parquet ;
 Docker Compose, pytest, Playwright et GitHub Actions.
+
+Le produit s'appelle **AnomalIA**. Le module Python `smartops`, les variables
+`SMARTOPS_*` et les identifiants Docker/PostgreSQL existants restent les identifiants
+techniques de compatibilité des installations et des protocoles expérimentaux.
+
+## Qualité et maintenance
+
+L'audit et le suivi des corrections sont dans
+[audit_ameliorations.md](docs_informatifs/audit_ameliorations.md).
+Les contrôles Ruff, TypeScript et l'audit npm de production précèdent les constructions
+Docker dans la CI. Les captures des tests navigateur sont générées sous
+`frontend/test-results/`, exclu de Git.
+
+Next.js est verrouillé en version 16.5.1. La prochaine publication coordonnée de
+correctifs est annoncée pour le **15 décembre 2026** ; au 9 décembre, ces correctifs
+ne sont pas encore publiés ([annonce officielle](https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026)).

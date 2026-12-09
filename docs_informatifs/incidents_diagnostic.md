@@ -3,6 +3,10 @@
 Étude du 30 novembre 2026. Les détecteurs MAD et PCA ne sont pas modifiés :
 cette étape organise leurs alertes et les rend exploitables par un opérateur.
 
+Les essais fonctionnels ultérieurs avec un modèle local réel sont documentés dans
+[la validation technique](validation_finale.md). Ils ne mesurent pas la qualité des
+textes sur un ensemble annoté et ne changent pas les résultats de cette étude.
+
 ## Fonctions ajoutées
 
 | Fonction | Ce que voit l’opérateur | Code |
@@ -36,11 +40,16 @@ L’agent reçoit un incident et peut appeler trois outils en lecture seule :
 - `incidents_precedents` : incidents antérieurs de la même lecture.
 
 Sa réponse JSON est validée : un indicateur absent de l’incident ou une vérification
-absente du catalogue est supprimé, la boucle est limitée à cinq étapes, et toute erreur
+absente du catalogue est supprimé, la boucle est limitée à huit étapes par tentative
+(deux tentatives au maximum partageant un budget de 60 secondes), et toute erreur
 (réseau, délai, JSON invalide) bascule vers le **diagnostic par règles**. L’interface
 indique toujours quel mode a produit le texte. Le contexte de l’incident est préparé sous
 le verrou de relecture, mais l’appel au modèle s’exécute hors verrou : un modèle lent ne
-bloque jamais la relecture. Un incident inchangé n’est pas renvoyé au modèle (cache).
+bloque jamais la relecture. Un incident inchangé n’est pas renvoyé au modèle (cache FIFO
+de 256 entrées). Un repli temporaire par règles n'est pas conservé quand un LLM est configuré.
+Les arguments d'outils invalides sont signalés au modèle pour correction et le JSON final
+est extrait indépendamment d'un éventuel bloc de raisonnement. Pour TSPulse, l'outil expose
+le seuil global du score et l'échelle d'erreur, distincts d'un seuil MAD par indicateur.
 
 N’importe quelle API compatible OpenAI convient. Offres gratuites possibles :
 Groq (`openai/gpt-oss-120b`), Google Gemini (`gemini-2.5-flash`), OpenRouter

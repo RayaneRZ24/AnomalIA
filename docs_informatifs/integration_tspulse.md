@@ -48,7 +48,7 @@ Sources locales : [résultats JSON](../reports/tspulse_pilot_v3.json),
 
 ## Poids et dépendances
 
-SmartOps ajoute **TSPulse · préentraîné** comme méthode explicite, avec MAD
+AnomalIA ajoute **TSPulse · préentraîné** comme méthode explicite, avec MAD
 conservé par défaut. SMD reste le seul dataset du projet.
 
 [Provenance figée](../config/tspulse_model.json), modèle officiel
@@ -157,3 +157,12 @@ Les tentatives interrompues n’ont pas été utilisées pour choisir des seuils
 d’après les labels. Après libération des ressources du poste, la version v3
 a été exécutée jusqu’au bout ; aucun paramètre n’a ensuite été modifié à partir
 de ces résultats.
+
+## Cache de profils en déploiement
+
+En local, le chemin par défaut reste `data/models/tspulse/profiles`. Sous Docker,
+les poids sont en lecture seule et `SMARTOPS_TSPULSE_PROFILES_DIR` désigne le volume
+nommé `/app/data/tspulse-profiles`, initialisé pour UID 10001. Les profils préparés
+près des poids restent lus comme solution de repli, sans recalibration. Les paramètres,
+poids et empreintes des profils restent inchangés. Les anciens protocoles conservent
+les empreintes du code employé lors de leurs études ; leur historique n'est pas réécrit.
