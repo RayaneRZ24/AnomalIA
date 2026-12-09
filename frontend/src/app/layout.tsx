@@ -3,7 +3,7 @@ import { Providers } from "@/components/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SmartOps — Supervision",
+  title: "AnomalIA — Supervision",
   description: "Supervision des services et suivi de leur disponibilité.",
 };
 

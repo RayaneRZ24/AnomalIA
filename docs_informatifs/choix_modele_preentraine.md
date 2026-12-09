@@ -1,4 +1,4 @@
-# Choix d’un modèle existant pour SmartOps
+# Choix d’un modèle existant pour AnomalIA
 
 Recherche du 14 novembre 2026. **Recommandation : évaluer IBM Granite TSPulse
 R1 en priorité.** Ce choix privilégie des poids déjà disponibles, une adaptation
@@ -38,7 +38,7 @@ expérience distincte. Voir le [papier des auteurs](https://arxiv.org/html/2505.
 
 1. **Respecter la causalité.** Le code officiel ajuste une normalisation sur la
    série reçue, renormalise globalement les scores et propose un lissage centré.
-   Pour SmartOps, apprendre les transformations sur la référence, utiliser les
+   Pour AnomalIA, apprendre les transformations sur la référence, utiliser les
    seules observations disponibles, dater le score à sa disponibilité et éviter
    de modifier les décisions passées à partir du futur. Sources :
    [prétraitement et scores](https://raw.githubusercontent.com/ibm-granite/granite-tsfm/main/tsfm_public/models/tspulse/utils/ad_helpers.py),
@@ -56,7 +56,7 @@ expérience distincte. Voir le [papier des auteurs](https://arxiv.org/html/2505.
 4. **Conserver une comparaison honnête.** Figer scores et seuils avant confirmation,
    mesurer précision/rappel sans correction par segments, comparer à MAD/PCA,
    et signaler l’exposition préalable des tests SMD. Un score de classement
-   publié n’est pas une précision obtenue dans SmartOps.
+   publié n’est pas une précision obtenue dans AnomalIA.
 
 La bibliothèque officielle fournit une intégration Python/PyTorch ; les contraintes
 de sa version exacte devront être résolues avant installation dans notre environnement.

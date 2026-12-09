@@ -22,11 +22,13 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (request.method === "POST" && path.length === 5 && path[0] === "api" && path[1] === "v1" && path[2] === "runs" && path[4] === "commands") {
     try { isStart = JSON.parse(body ?? "{}").action === "start"; } catch { /* Let the API validate malformed JSON. */ }
   }
-  // The diagnostic agent makes several LLM calls and may wait on provider rate limits.
-  const isDiagnosis = request.method === "POST" && path.at(-1) === "diagnosis";
+  const isDiagnosis = request.method === "POST" && path.length === 7
+    && path[2] === "runs" && path[4] === "incidents" && path[6] === "diagnosis";
+  // Keep the upstream two-minute allowance; the browser waits 150 s for a JSON response.
+  const timeoutMs = isStart ? 900000 : isDiagnosis ? 120000 : 8000;
   const signal = isStream
     ? request.signal
-    : AbortSignal.any([request.signal, AbortSignal.timeout(isStart ? 900000 : isDiagnosis ? 120000 : 8000)]);
+    : AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]);
   try {
     const headers = new Headers({ Accept: isStream ? "text/event-stream" : "application/json" });
     if (request.headers.has("Content-Type")) headers.set("Content-Type", request.headers.get("Content-Type")!);

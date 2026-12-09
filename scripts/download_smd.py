@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def fetch(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "SmartOps-SMD"})
+    request = urllib.request.Request(url, headers={"User-Agent": "AnomalIA-SMD"})
     with urllib.request.urlopen(request, timeout=180) as response:
         return response.read()
 

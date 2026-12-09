@@ -12,16 +12,18 @@ export function IncidentsPanel({ runId, data, loading, corroborated, onCorrobora
   onCorroborated: (value: boolean) => void; onSelect: (incident: Incident) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
-  const [diagnoses, setDiagnoses] = useState<Record<string, Diagnosis>>({});
+  const [diagnoses, setDiagnoses] = useState<Record<string, { snapshot: string; result: Diagnosis }>>({});
   const diagnose = useMutation({
-    mutationFn: (incident: Incident) => api<Diagnosis>(`/runs/${runId}/incidents/${incident.id}/diagnosis`, {}, 90000),
-    onSuccess: result => setDiagnoses(previous => ({ ...previous, [result.incident_id]: result })),
+    mutationFn: (incident: Incident) => api<Diagnosis>(`/runs/${runId}/incidents/${incident.id}/diagnosis`, {}, 150000),
+    onSuccess: (result, incident) => setDiagnoses(previous => ({ ...previous,
+      [result.incident_id]: { snapshot: JSON.stringify(incident), result } })),
   });
   return <section className="panel incidents-panel" aria-label="Incidents">
     <div className="panel-heading"><div><h2>Incidents</h2><p>Alertes proches regroupées · {number(data?.alert_count ?? 0)} alertes en {number(data?.all_total ?? 0)} incidents.</p></div><span className="alert-count">{data?.active_count ?? 0} en cours</span></div>
     <div className="alert-filters" role="group" aria-label="Filtrer les incidents"><button aria-pressed={!corroborated} onClick={() => onCorroborated(false)}>Tous<span>{data?.all_total ?? 0}</span></button><button aria-pressed={corroborated} onClick={() => onCorroborated(true)}>Plusieurs indicateurs{corroborated && <span>{data?.total ?? 0}</span>}</button></div>
     {!data?.items?.length ? <div className="alerts-empty">{loading ? "Regroupement en cours…" : "Aucun incident pour le moment."}</div> : <div className="alert-list">{data.items.map(incident => {
-      const result = diagnoses[incident.id];
+      const saved = diagnoses[incident.id];
+      const result = saved?.snapshot === JSON.stringify(incident) ? saved.result : undefined;
       const expanded = open === incident.id;
       return <article className={`alert-entry incident-entry ${incident.status === "active" ? "is-active" : ""}`} key={incident.id}>
         <div className="alert-entry-heading"><ShieldAlert size={17} /><div><strong>{incident.signature.title}</strong><span>{incident.resources.map(r => groups[r] ?? r).join(" · ")} · {incident.indicators.length} indicateur(s) · #{number(incident.start_index)} – #{number(incident.end_index)}</span></div><span className={`severity ${incident.severity}`}>{severities[incident.severity]}</span><span className={`alert-status ${incident.status === "active" ? "active" : "recovered"}`}>{incident.status === "active" ? "En cours" : "Terminé"}</span></div>
