@@ -140,14 +140,15 @@ def incidents(request: Request, identifier: UUID, offset: int = Query(default=0,
 def diagnosis(request: Request, identifier: UUID, incident_id: UUID):
     incident, metrics, cursor, previous, references = call(request, "diagnosis_context", identifier, incident_id)
     client = getattr(request.app.state, "llm", None)
-    key = (str(identifier), incident["id"], incident["alert_count"], incident["end_index"], incident["status"])
-    cache = getattr(request.app.state, "diagnoses", None)
-    if cache is None:
-        cache = request.app.state.diagnoses = {}
-    if key not in cache:
-        toolbox = Toolbox(incident, metrics, cursor, previous, references)
-        result = diagnose(incident, toolbox, client, getattr(client, "model", None))
-        if len(cache) > 256:
-            cache.clear()
-        cache[key] = {**result, "incident_id": incident["id"], "checks": {c: CHECKS[c] for c in result["verifications"]}}
-    return cache[key]
+    # A peak or ranking can change without a new alert or a different end index.
+    key = (str(identifier), json.dumps(incident, sort_keys=True))
+    cache = request.app.state.diagnoses
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    toolbox = Toolbox(incident, metrics, cursor, previous, references)
+    result = diagnose(incident, toolbox, client, getattr(client, "model", None))
+    response = {**result, "incident_id": incident["id"], "checks": {c: CHECKS[c] for c in result["verifications"]}}
+    if client is None or result["mode"] == "agent":
+        cache.put(key, response)
+    return response

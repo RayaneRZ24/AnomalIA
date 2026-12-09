@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from smartops import __version__
 from smartops.agent import client_from_settings
 from smartops.config import Settings
+from smartops.diagnosis_cache import DiagnosisCache
 from smartops.storage import IntegrationProbe, database_ready, make_engine
 from smartops.replay import ReplayError, ReplayManager
 from smartops.replay_api import router as replay_router
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None,
         options = {"monotonic": monotonic} if monotonic else {}
         app.state.replay = ReplayManager(app.state.engine, root, **options)
         app.state.llm = llm_client if llm_client is not None else (client_from_settings(resolved) if resolved else None)
+        app.state.diagnoses = DiagnosisCache()
         if await run_in_threadpool(database_ready, app.state.engine):
             await run_in_threadpool(app.state.replay.recover)
 
@@ -94,7 +96,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None,
             if owned:
                 app.state.engine.dispose()
 
-    app = FastAPI(title="SmartOps API", version=__version__, lifespan=lifespan)
+    app = FastAPI(title="AnomalIA API", version=__version__, lifespan=lifespan)
     app.include_router(replay_router)
 
     @app.exception_handler(ReplayError)

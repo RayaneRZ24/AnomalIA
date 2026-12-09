@@ -7,7 +7,6 @@ import pytest
 
 from smartops.agent import Toolbox, diagnose, validate
 from smartops.incidents import CHECKS, CONFIG, group_alerts, rank_indicators
-from tests.test_postgres import database  # noqa: F401  (pytest fixture)
 
 
 def alert(identifier, feature, resource, start, detected, end, peak, threshold=6., status="recovered", contributors=None):
@@ -100,6 +99,7 @@ def test_agent_uses_tools_then_answers_and_ungrounded_content_is_dropped():
     assert result["outils_utilises"] == ["lire_mesures"]
     assert result["hypotheses"] == [{"cause": "Pic de calcul", "indicateurs": ["cpu_r"], "confiance": "moyenne"}]
     assert result["verifications"] == ["CPU-1"]
+    assert "sans journaux ni processus observés" in result["limites"]
 
 
 @pytest.mark.parametrize("failure", [urllib.error.URLError("down"), TimeoutError(), ValueError("bad json")])
@@ -125,8 +125,61 @@ def test_validation_rejects_empty_answers():
         validate({"resume": "  "}, incident)
 
 
+@pytest.mark.parametrize("reply_kind", ["tool", "invalid_json"])
+def test_agent_budget_is_shared_between_tool_steps_and_model_attempts(monkeypatch, reply_kind):
+    from smartops import agent
+    incident, tools = incident_and_tools()
+    clock = [0.]
+    monkeypatch.setattr(agent.time, "monotonic", lambda: clock[0])
+    timeouts = []
+
+    class SlowClient(agent.OpenAICompatibleClient):
+        def __call__(self, messages, specs, *, timeout=None):
+            timeouts.append(timeout)
+            clock[0] += 35
+            if reply_kind == "invalid_json":
+                return {"content": "not JSON"}
+            return {"tool_calls": [{"id": "1", "function": {
+                "name": "catalogue_verifications", "arguments": "{}"}}]}
+
+    result = diagnose(incident, tools, SlowClient("http://unused", "test"))
+    assert timeouts == [60., 25.]
+    assert result["mode"] == "regles"
+
+
+def test_client_transmits_remaining_budget_and_bounds_output(monkeypatch):
+    from smartops import agent
+    seen = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def read(self):
+            return b'{"choices": [{"message": {"content": "{}"}}]}'
+
+    def urlopen(request, *, timeout):
+        seen.update(timeout=timeout, body=json.loads(request.data))
+        return Response()
+
+    monkeypatch.setattr(agent.urllib.request, "urlopen", urlopen)
+    client = agent.OpenAICompatibleClient("http://unused", "test", timeout=30.)
+    client([], [], timeout=7.)
+    assert seen["timeout"] == pytest.approx(7., abs=.01)
+    assert seen["body"]["max_tokens"] == 768
+
+
+@pytest.mark.parametrize("message", [{}, {"tool_calls": [None]}, {"content": "[]"}])
+def test_malformed_model_messages_fall_back_without_http_error(message):
+    incident, tools = incident_and_tools()
+    assert diagnose(incident, tools, lambda m, t: message)["mode"] == "regles"
+
+
 @pytest.mark.integration
-def test_incident_and_diagnosis_endpoints_follow_the_cursor(database, tmp_path):
+def test_incident_and_diagnosis_endpoints_follow_the_cursor(database, tmp_path, monkeypatch):
     from uuid import uuid4
     from fastapi.testclient import TestClient
     from smartops.api import create_app
@@ -165,5 +218,30 @@ def test_incident_and_diagnosis_endpoints_follow_the_cursor(database, tmp_path):
         assert result["mode"] == "agent" and result["model"] == "fake" and result["checks"]["CPU-1"]
         client.post(f"{url}/incidents/{incident['id']}/diagnosis")
         assert len(answers) == 1  # identical incident state is served from cache
+        original_context = app.state.replay.diagnosis_context
+
+        def changed_peak(*args):
+            from copy import deepcopy
+            current, *rest = original_context(*args)
+            current = deepcopy(current)
+            current["indicators"][0]["severity_ratio"] += 1
+            return current, *rest
+
+        monkeypatch.setattr(app.state.replay, "diagnosis_context", changed_peak)
+        client.post(f"{url}/incidents/{incident['id']}/diagnosis")
+        assert len(answers) == 2  # changed evidence, same count/end/status: invalidate cache
+        app.state.diagnoses.clear()
+        attempts = []
+
+        def flaky(messages, specs):
+            attempts.append(1)
+            if len(attempts) == 1:
+                raise TimeoutError()
+            return fake_llm(messages, specs)
+
+        app.state.llm = flaky
+        assert client.post(f"{url}/incidents/{incident['id']}/diagnosis").json()["mode"] == "regles"
+        assert client.post(f"{url}/incidents/{incident['id']}/diagnosis").json()["mode"] == "agent"
+        assert len(attempts) == 2
         missing = client.post(f"{url}/incidents/{uuid4()}/diagnosis")
         assert missing.status_code == 404 and missing.json()["error"]["code"] == "INCIDENT_NOT_FOUND"
