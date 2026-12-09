@@ -8,7 +8,6 @@ from smartops.api import create_app
 from smartops.replay import ReplayClock, ReplayError, ReplayManager
 from smartops.telemetry import Registry
 from tests.fixtures.session import build_session
-from tests.test_postgres import database
 
 
 def test_sample_clock_speed_and_fractional_resume():

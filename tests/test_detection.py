@@ -1,4 +1,3 @@
-from pathlib import Path
 from uuid import uuid4
 
 import numpy as np
@@ -9,7 +8,6 @@ from fastapi.testclient import TestClient
 from smartops.api import create_app
 from smartops.detection import CONFIG, fit_reference, observe
 from tests.fixtures.session import build_session
-from tests.test_postgres import database
 
 
 FEATURES = [{"id": "cpu_r", "label": "CPU", "group": "cpu", "unit": "normalized"}]

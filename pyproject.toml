@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "smartops"
+name = "anomalia"
 version = "0.1.0"
 description = "Agent de monitoring intelligent — socle applicatif"
 requires-python = ">=3.11,<3.14"
@@ -26,10 +26,17 @@ dependencies = [
 dev = [
     "httpx2>=2.16.0",
     "pytest>=8,<10",
+    "ruff>=0.14,<1",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/smartops"]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

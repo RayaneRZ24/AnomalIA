@@ -10,7 +10,6 @@ from smartops.api import create_app
 from smartops.detection import fit_reference, observe
 from smartops.multivariate import fit_multivariate
 from tests.fixtures.session import build_session
-from tests.test_postgres import database
 
 FEATURES = [{"id": n, "label": n, "group": "cpu", "unit": "normalized"} for n in ["x", "y", "constant"]]
 
@@ -53,7 +52,8 @@ def test_joint_state_is_batch_invariant_and_handles_constant_reference_and_missi
     for index in range(len(probe)):
         state, events = observe(profile, state, probe.iloc[index:index + 1])
         partial.extend(events)
-    cleaned = lambda events: [{k: v for k, v in e.items() if k != "id"} for e in events]
+    def cleaned(events):
+        return [{k: v for k, v in e.items() if k != "id"} for e in events]
     assert cleaned(whole) == cleaned(partial)
     assert next(e["closed_index"] for e in whole if e["kind"] == "recover") == 8
     assert np.isfinite(profile["pca"]["q_threshold"])
