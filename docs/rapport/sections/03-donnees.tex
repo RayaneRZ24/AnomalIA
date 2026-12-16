@@ -1,0 +1,41 @@
+\section{Données}
+\redacteur{Ahmed Rayane Ramzi}
+
+\consigne{Reprenez le livrable 2 et complétez-le avec ce que vous avez réellement fait : prétraitement, nettoyage, découpage. Citez la source et sa licence dans la bibliographie.}
+
+\subsection{Source, licence et description}
+Le seul jeu de données retenu pour l'ensemble du projet et de ses évaluations est le \textbf{Server Machine Dataset (SMD)}, publié avec OmniAnomaly \citep{su2019omnianomaly}. La révision exacte (\texttt{7fb0e0acf89ea49908896bcc9f9e80fcfff6baf4}) et le dictionnaire des 38 variables sont figés dans \texttt{config/dataset.json} et \texttt{config/smd\_features.json}. Les 38 indicateurs sont regroupés en quatre familles opérationnelles : CPU et charge système, mémoire, disque (files, lectures/écritures, latence) et réseau (débit, paquets, connexions TCP, datagrammes UDP).
+
+\begin{table}[H]\centering
+\caption{Description du jeu de données SMD}\label{tab:donnees}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Source & \emph{Server Machine Dataset} (SMD), dépôt \texttt{NetManAIOps/OmniAnomaly} \citep{su2019omnianomaly} \\
+Licence & Licence MIT (fichier conservé dans \texttt{third\_party/SMD-LICENSE.txt}) \\
+Volume & 113 fichiers (~486\,Mo bruts), 28 machines, 38 variables/machine ; 708\,405 observations \texttt{train} et 708\,420 observations \texttt{test} \\
+Format & Fichiers texte CSV bruts convertis en Parquet préparé (\texttt{data/monitoring-smd}) \\
+Données personnelles & Aucune : mesures techniques normalisées dans $[0,1]$, anonymisées par identifiant de machine (\texttt{machine-1-1} à \texttt{machine-3-11}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+L'audit complet exécuté par \texttt{scripts/audit\_smd.py} (rapport \texttt{reports/smd\_audit.json}) confirme l'absence totale de valeurs manquantes (\texttt{NaN}), de valeurs infinies et de valeurs hors de l'intervalle $[0,1]$. Aucune ligne n'est dupliquée au sein d'un fichier, et aucune ligne de test n'est identique à une ligne d'apprentissage de la même machine. En revanche, chaque fichier présente entre 2 et 10 colonnes constantes — ce qui impose un plancher de dispersion dans les détecteurs pour éviter toute division par zéro.
+
+\subsection{Prétraitement}
+Le pipeline de données est entièrement reproductible via trois scripts :
+\begin{enumerate}[nosep]
+  \item \textbf{Téléchargement vérifié (\texttt{scripts/download\_smd.py}) :} récupère les 113 fichiers officiels à la révision figée, vérifie les empreintes Git et calcule le hachage SHA-256 de chaque fichier (mode \texttt{--verify-only} sans réseau).
+  \item \textbf{Audit d'intégrité (\texttt{scripts/audit\_smd.py}) :} contrôle les dimensions, bornes, colonnes constantes et l'alignement des 327 segments annotés.
+  \item \textbf{Préparation et séparation physique (\texttt{scripts/prepare\_smd.py}) :} génère deux arborescences strictement disjointes. Le registre \texttt{data/monitoring-smd/} contient, par machine, \texttt{train.parquet} et \texttt{test.parquet} indexés par \texttt{sample\_index} entier (sans dates inventées) et un fichier \texttt{registry.json}. Le dossier \texttt{data/evaluation-smd/} isole les labels binaires (\texttt{labels.parquet}) et les fichiers d'attribution (\texttt{interpretation.txt}) ; il n'est \textbf{jamais monté} dans le conteneur backend.
+\end{enumerate}
+
+Les valeurs étant déjà normalisées dans $[0,1]$ par les auteurs de SMD sans paramètres de mise à l'échelle physique publiés, aucune conversion en pourcentages ou octets n'est effectuée. La normalisation interne propre aux détecteurs (médiane et dispersion robuste) est calculée exclusivement sur les 80 premiers pour cent chronologiques de \texttt{train}.
+
+\subsection{Jeu de test}
+Le jeu de test officiel totalise \textbf{708\,420 observations} réparties sur les 28 machines, avec \textbf{29\,444 points annotés anormaux} (4,156\,\%) regroupés en \textbf{327 segments anormaux} contigus. Deux sources de vérité terrain coexistent hors backend :
+\begin{itemize}[nosep]
+  \item \textbf{Labels binaires (\texttt{test\_label}) :} référence unique pour toutes les métriques de détection point par point et au niveau incident, sans aucune correction postérieure (\emph{no point-adjustment}).
+  \item \textbf{Attributions par indicateur (\texttt{interpretation\_label}) :} utilisées uniquement a posteriori pour évaluer le classement des indicateurs explicatifs d'un incident (\emph{HitRate}). L'audit a relevé un écart marginal de 52 points entre l'union des plages d'attribution et les labels binaires ; ces derniers restent donc l'unique référence de détection.
+\end{itemize}
+
+Pour éviter tout réglage ad hoc sur le test, chaque détecteur utilise un découpage chronologique interne de \texttt{train} (80\,\% ajustement / 20\,\% calibration). Pour les études comparatives d'incidents et de calibration, les 28 machines ont en outre été réparties de façon déterministe (tri SHA-256 sans usage des scores) en 14 machines de développement, 7 de validation et 7 de confirmation interne ; trois machines pilotes (\texttt{machine-1-1}, \texttt{machine-2-1}, \texttt{machine-3-1}) définies avant l'intégration de TSPulse servent au pilote commun. Un extrait représentatif de 10 cas issus du jeu de test est fourni en annexe~C.

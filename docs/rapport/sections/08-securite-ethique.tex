@@ -1,0 +1,37 @@
+\section{Sécurité, risques et éthique}
+\redacteur{Othmane Moussawi}
+
+\consigne{Reprenez les risques déclarés en semaine 1 et dites ce que sont devenues les parades. Critère P6 de la grille.}
+
+Le tableau~\ref{tab:risques} récapitule les principaux risques identifiés au cadrage et en cours de développement, les parades techniques déployées et leur statut de vérification.
+
+\begin{table}[H]\centering
+\caption{Risques identifiés, parades mises en place et statut de test}\label{tab:risques}
+\begin{tabularx}{\linewidth}{XXl}
+\toprule
+\textbf{Risque} & \textbf{Parade mise en place} & \textbf{Testée ?} \\
+\midrule
+Fuite de données (labels ou futur) & Isolation physique de \texttt{evaluation-smd} hors Docker ; curseur causal confirmé ; calibration 80/20 sur \texttt{train} seul & oui \\
+Hallucination de l'agent LLM & Liste blanche stricte d'indicateurs de l'incident et de contrôles du catalogue ; rappel factuel obligatoire des limites & oui \\
+Blocage de la supervision par un LLM lent & Budget partagé 60\,s, appel réseau hors verrou de relecture, cache FIFO, repli automatique par règles & oui \\
+Élévation de privilèges / écriture sur poids & Conteneur backend non-root (UID~10001), poids TSPulse et \texttt{monitoring-smd} montés en lecture seule (\texttt{ro}) & oui \\
+Exposition du backend ou abus d'API & Proxy Next.js restreint à \texttt{/api/v1}, bornage de \texttt{offset} et \texttt{Last-Event-ID}, curseurs signés HMAC & oui \\
+Vulnérabilités de dépendances web & Verrouillage \texttt{package-lock.json}, mise à jour Next.js~16.5.1, \texttt{npm audit --omit=dev} bloquant en CI & oui \\
+Surinterprétation par l'opérateur & Affichage explicite des valeurs normalisées, du mode (\texttt{agent} / \texttt{regles}) et de l'absence de preuve de cause & oui \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Garde-fous sur les actions de l'agent}
+L'agent de diagnostic est conçu selon le principe du \textbf{moindre privilège} :
+\begin{itemize}[nosep]
+  \item \textbf{Lecture seule absolue et liste blanche :} l'agent ne dispose d'aucun outil d'écriture, d'exécution de commande shell ou de remédiation. Les seuls outils exposés (\texttt{lire\_mesures}, \texttt{catalogue\_verifications}, \texttt{incidents\_precedents}) sont bornés au curseur confirmé et valident strictement leurs arguments (toute valeur \texttt{null}, JSON invalide ou fenêtre hors $[10, 2000]$ retourne une erreur structurée au modèle).
+  \item \textbf{Validation humaine obligatoire :} toutes les vérifications (\texttt{CPU-1}, \texttt{DSK-1}, \texttt{NET-1}\ldots) sont présentées comme des pistes à exécuter manuellement par l'opérateur ; aucun redémarrage ni changement de configuration n'est déclenché automatiquement.
+  \item \textbf{Traçabilité et transparence :} l'interface indique systématiquement le mode ayant produit le diagnostic (\texttt{agent} avec nom du modèle et nombre de consultations, ou \texttt{regles}), masque un diagnostic devenu périmé dès que les preuves de l'incident évoluent, et journalise les erreurs applicatives côté backend sans jamais exposer de chaîne SQL ni de secret au navigateur.
+\end{itemize}
+
+\subsection{Gestion des secrets et des données personnelles}
+Aucune donnée personnelle (RGPD) n'est traitée : SMD ne contient que des métriques système normalisées et anonymisées. Les secrets applicatifs (\texttt{POSTGRES\_PASSWORD}, \texttt{LLM\_API\_KEY} et la clé \texttt{CURSOR\_SIGNING\_KEY} de 32 caractères minimum) sont lus exclusivement depuis le fichier local \texttt{.env} (exclu de Git via \texttt{.gitignore}) via des champs \texttt{SecretStr} Pydantic, jamais codés en dur ni exposés dans les réponses HTTP. Lorsqu'un fournisseur LLM distant gratuit (Groq, Gemini, OpenRouter) est configuré, seules des statistiques normalisées et anonymes d'un incident sont transmises ; pour un usage confidentiel ou hors projet universitaire, Ollama en local évite toute sortie réseau.
+
+\subsection{Limites et usages à éviter}
+AnomalIA est un \textbf{prototype expérimental d'aide à l'analyse}, pas un produit prêt pour la supervision critique en production. Il convient d'éviter : (i) de déployer les détecteurs MAD/PCA actuels en astreinte sans réduction supplémentaire des faux positifs ni validation sur un jeu indépendant, (ii) d'interpréter une valeur normalisée (ex. \texttt{0,8}) comme un pourcentage physique (\og 80\,\% CPU \fg{}), (iii) de confondre un indicateur dominant ou une hypothèse LLM avec une cause racine prouvée en l'absence de journaux système, et (iv) de considérer les niveaux de confiance qualitatifs de l'agent (\emph{faible}, \emph{moyenne}, \emph{élevée}) comme des probabilités calibrées. Sur le plan de la maintenance, Next.js~16.5.1 ne présentait aucune vulnérabilité connue lors de l'audit du 9~décembre~2026 ; les correctifs de sécurité coordonnés annoncés par Vercel pour le 15~décembre~2026 devront faire l'objet d'une mise à jour dédiée.
