@@ -5,6 +5,13 @@ La version est figée dans [config/dataset.json](config/dataset.json), les varia
 [config/smd_features.json](config/smd_features.json), et la décision dans
 [choix_dataset.md](docs_informatifs/choix_dataset.md).
 
+## Livrables et architecture
+
+- **Compte rendu final** : [rapport-final.pdf](docs/rapport/rapport-final.pdf) ([sources LaTeX](docs/rapport/main.tex))
+- **Diapositives de soutenance** : [AnomalIA-soutenance.pdf](docs/presentation/AnomalIA-soutenance.pdf)
+- **Schémas d’architecture et résultats** : [architecture globale](docs/rapport/figures/architecture.pdf), [chaîne de traitement et agent](docs/rapport/figures/pipeline_agent.pdf), [comparaison des détecteurs](docs/rapport/figures/comparaison_detecteurs.pdf)
+- **Validation et démonstration** : [validation finale](docs_informatifs/validation_finale.md) et [guide de recette/démo](docs_informatifs/recette_finale.md)
+
 ## Données
 
 28 machines, 38 variables par machine : CPU, charge, mémoire, disque et réseau.
