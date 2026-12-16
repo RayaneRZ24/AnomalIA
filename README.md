@@ -10,8 +10,49 @@ La version est figée dans [config/dataset.json](config/dataset.json), les varia
 - **Compte rendu final** : [rapport-final.pdf](docs/rapport/rapport-final.pdf) ([sources LaTeX](docs/rapport/rapport-final.tex))
 - **Diapositives de soutenance** : [AnomalIA-soutenance.pdf](docs/presentation/AnomalIA-soutenance.pdf)
 - **Fiche de suivi du projet** : [fiche-de-suivi.md](docs/fiche-de-suivi.md)
+- **GitDiagram du dépôt** : [docs/gitdiagram.md](docs/gitdiagram.md) · [ouvrir sur gitdiagram.com](https://gitdiagram.com/RayaneRZ24/AnomalIA)
 - **Schémas d’architecture et résultats** : [architecture globale](docs/rapport/figures/architecture.pdf), [chaîne de traitement et agent](docs/rapport/figures/pipeline_agent.pdf), [comparaison des détecteurs](docs/rapport/figures/comparaison_detecteurs.pdf)
 - **Validation et démonstration** : [validation finale](docs_informatifs/validation_finale.md) et [guide de recette/démo](docs_informatifs/recette_finale.md)
+
+### GitDiagram du dépôt
+
+```mermaid
+flowchart TB
+    User["Opérateur (Navigateur :3000)"]
+
+    subgraph Offline["Chaîne hors ligne (scripts/ · config/)"]
+        Scripts["download_smd · audit_smd · prepare_smd"]
+        MonData["data/monitoring-smd (Parquet sans labels)"]
+        EvalData["data/evaluation-smd (Labels isolés hors Docker)"]
+        EvalScripts["compare_detectors · evaluate_incidents · evaluate_tspulse"]
+        Reports["reports/*.json · *.csv"]
+        Scripts --> MonData
+        Scripts --> EvalData
+        MonData --> EvalScripts
+        EvalData --> EvalScripts
+        EvalScripts --> Reports
+    end
+
+    subgraph Docker["Pile Docker Compose (compose.yaml)"]
+        UI["frontend/ (Next.js 16 · ECharts · Proxy /api/v1)"]
+        API["src/smartops/ (FastAPI · Relecture causale · MAD/PCA/TSPulse)"]
+        Agent["Incidents corroborés + Agent LLM (3 outils RO · repli règles)"]
+        PG[("PostgreSQL 18 + migrations/ (Alembic · REPEATABLE READ)")]
+        UI -->|"REST + SSE"| API
+        API --> Agent
+        API -->|"SQL"| PG
+        MonData -.->|"Montage RO"| API
+    end
+
+    LLM["LLM externe optionnel (Ollama / Groq)"]
+    CI["CI GitHub Actions (Ruff · TS · Docker · 85 tests Py/PG · 10 E2E)"]
+
+    User --> UI
+    Agent -.->|"JSON validé (60 s)"| LLM
+    CI -.-> Docker
+```
+
+**En bref :** la chaîne hors ligne (`scripts/`, `config/`) prépare SMD en Parquet et isole les labels hors de Docker ; la pile Docker Compose (`compose.yaml`) relie l'interface Next.js (`frontend/`), l'API FastAPI causale avec MAD/PCA/TSPulse, incidents et agent en lecture seule (`src/smartops/`), et PostgreSQL 18 (`migrations/`) ; le LLM reste externe avec repli automatique par règles, et la CI valide l'ensemble du dépôt.
 
 ## Données
 
