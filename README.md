@@ -7,7 +7,7 @@ La version est figée dans [config/dataset.json](config/dataset.json), les varia
 
 ## Livrables et architecture
 
-- **Compte rendu final** : [rapport-final.pdf](docs/rapport/rapport-final.pdf) ([sources LaTeX](docs/rapport/main.tex))
+- **Compte rendu final** : [rapport-final.pdf](docs/rapport/rapport-final.pdf) ([sources LaTeX](docs/rapport/rapport-final.tex))
 - **Diapositives de soutenance** : [AnomalIA-soutenance.pdf](docs/presentation/AnomalIA-soutenance.pdf)
 - **Fiche de suivi du projet** : [fiche-de-suivi.md](docs/fiche-de-suivi.md)
 - **Schémas d’architecture et résultats** : [architecture globale](docs/rapport/figures/architecture.pdf), [chaîne de traitement et agent](docs/rapport/figures/pipeline_agent.pdf), [comparaison des détecteurs](docs/rapport/figures/comparaison_detecteurs.pdf)

@@ -1,0 +1,1031 @@
+% =====================================================================
+%  RAPPORT FINAL DU PROJET DE FIN DE MODULE (PFA)
+%  Module : Développement et déploiement d'applications intelligentes
+%  Équipe 18 — AnomalIA (EMSI, 5e année IA & Data Science)
+% =====================================================================
+
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------------
+% INTERRUPTEUR DES CONSIGNES
+% ---------------------------------------------------------------------
+\newif\ifconsignes
+%\consignestrue      % version de travail : consignes visibles
+\consignesfalse      % version rendue : consignes et liste de vérification masquées
+
+% ---------------------------------------------------------------------
+% PAQUETS
+% ---------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\IfFileExists{french.ldf}{\usepackage[french]{babel}}{%
+  \renewcommand{\contentsname}{Table des matières}%
+  \renewcommand{\figurename}{Figure}%
+  \renewcommand{\tablename}{Tableau}%
+  \renewcommand{\refname}{Références}%
+  \renewcommand{\appendixname}{Annexe}%
+  \renewcommand{\listfigurename}{Liste des figures}%
+  \renewcommand{\listtablename}{Liste des tableaux}%
+}
+\usepackage[a4paper,top=2.9cm,bottom=2.4cm,left=2.5cm,right=2.5cm,
+            headheight=36pt,headsep=10pt,footskip=28pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage{booktabs,tabularx,array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{amssymb}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{microtype}
+\DisableLigatures[-]{family=tt*}
+\usepackage{xurl}
+\usepackage{refcount}
+\usepackage{hyperref}
+
+% ---------------------------------------------------------------------
+% COULEURS
+% ---------------------------------------------------------------------
+\definecolor{principal}{RGB}{0,62,116}
+\definecolor{accent}{RGB}{0,118,118}
+\definecolor{arem}{RGB}{178,34,34}
+\definecolor{gris}{RGB}{105,105,105}
+\definecolor{fondcode}{RGB}{245,247,250}
+
+\hypersetup{colorlinks=true, linkcolor=principal, urlcolor=accent,
+            citecolor=principal, pdftitle={Rapport final AnomalIA — Équipe 18},
+            pdfsubject={Développement et déploiement d'applications intelligentes}}
+
+% ---------------------------------------------------------------------
+% CHAMPS À REMPLIR : \aremplir{indication}
+% ---------------------------------------------------------------------
+\newcounter{champs}
+\newif\ifcompter \comptertrue
+\newcommand{\aremplir}[1]{%
+  \ifcompter\stepcounter{champs}\fi
+  \textcolor{arem}{\textbf{[}\,\textit{#1}\,\textbf{]}}}
+\makeatletter
+\providecommand{\NbChamps}{?}
+\AtEndDocument{%
+  \immediate\write\@auxout{\string\gdef\string\NbChamps{\the\c@champs}}%
+  \ifnum\c@champs>0
+    \PackageWarningNoLine{rapport-final}{Il reste \the\c@champs\space champ(s) a remplir}%
+  \fi}
+\makeatother
+
+% ---------------------------------------------------------------------
+% PARAMÈTRES DU PROJET
+% ---------------------------------------------------------------------
+\newcommand{\Etablissement}{École Marocaine des Sciences de l'Ingénieur (EMSI)}
+\newcommand{\Filiere}{5\textsuperscript{e} année — Intelligence Artificielle \& Data Science}
+\newcommand{\Module}{Développement et déploiement d'applications intelligentes}
+\newcommand{\AnneeUniv}{2026-2027}
+\newcommand{\TitreProjet}{AnomalIA — Agent de supervision intelligente d'infrastructures serveurs}
+\newcommand{\TitreCourt}{AnomalIA — Supervision intelligente}
+\newcommand{\NumEquipe}{18}
+\newcommand{\Encadrement}{A. Larhlimi}
+\newcommand{\DateRemise}{16/12/2026}
+\newcommand{\DepotGit}{\url{https://github.com/RayaneRZ24/AnomalIA}}
+\newcommand{\TagVersion}{\texttt{v1.0} (branche \texttt{main})}
+
+% ---------------------------------------------------------------------
+% RÈGLE DE LONGUEUR : 20 pages au maximum hors annexes, page de titre non comptée.
+% ---------------------------------------------------------------------
+\newcommand{\PagesMax}{20}
+\AtEndDocument{%
+  \ifnum\getpagerefnumber{fin-corps}>\PagesMax\relax
+    \PackageWarningNoLine{rapport-final}{Le rapport depasse \PagesMax\space pages hors annexes (\getpagerefnumber{fin-corps} pages)}%
+  \fi}
+
+% ---------------------------------------------------------------------
+% CONSIGNES
+% ---------------------------------------------------------------------
+\newtcolorbox{boiteconsigne}{enhanced, breakable,
+  colback=principal!5, colframe=principal!70, boxrule=0pt, leftrule=3pt,
+  arc=0pt, outer arc=0pt, left=7pt, right=7pt, top=4pt, bottom=4pt,
+  before skip=6pt, after skip=9pt, fontupper=\small\color{black!82}}
+\newcommand{\consigne}[1]{%
+  \ifconsignes
+    \begin{boiteconsigne}%
+      {\sffamily\bfseries\color{principal}Consigne.}\enspace #1%
+    \end{boiteconsigne}%
+  \fi}
+
+% ---------------------------------------------------------------------
+% LOGO : figures/logo.png
+% ---------------------------------------------------------------------
+\def\FichierLogo{}
+\IfFileExists{figures/logo.png}{\def\FichierLogo{figures/logo.png}}{%
+\IfFileExists{figures/logo.jpg}{\def\FichierLogo{figures/logo.jpg}}{%
+\IfFileExists{figures/logo.jpeg}{\def\FichierLogo{figures/logo.jpeg}}{%
+\IfFileExists{figures/logo.pdf}{\def\FichierLogo{figures/logo.pdf}}{}}}}
+\newcommand{\Logo}[3]{%
+  \ifx\FichierLogo\empty
+    \tikz\node[draw=gris, dashed, minimum width=#2, minimum height=#3,
+               inner sep=0pt, font=\sffamily\scriptsize\color{gris}]{LOGO};%
+  \else
+    \includegraphics[#1]{\FichierLogo}%
+  \fi}
+
+% ---------------------------------------------------------------------
+% IMAGES
+% ---------------------------------------------------------------------
+\newcommand{\ImageOuCadre}[4]{%
+  \IfFileExists{figures/#1.png}{\includegraphics[width=#2]{figures/#1.png}}{%
+  \IfFileExists{figures/#1.jpg}{\includegraphics[width=#2]{figures/#1.jpg}}{%
+  \IfFileExists{figures/#1.pdf}{\includegraphics[width=#2]{figures/#1.pdf}}{%
+    \tikz\node[draw=gris, dashed, rounded corners=2pt, minimum width=#2,
+               minimum height=#3, align=center,
+               font=\sffamily\small\color{gris}]{#4};}}}}
+
+\newcommand{\SqueletteArchitecture}{%
+\begin{tikzpicture}[
+    boite/.style={draw=principal, thick, rounded corners=3pt, fill=principal!6,
+                  minimum width=2.4cm, minimum height=1.3cm, align=center,
+                  font=\sffamily\small},
+    fl/.style={-{Stealth[length=2.5mm]}, thick, principal!80}]
+  \node[boite] (u) {Utilisateur};
+\end{tikzpicture}}
+\newcommand{\FigureArchitecture}{%
+  \IfFileExists{figures/architecture.png}{\includegraphics[width=0.95\linewidth]{figures/architecture.png}}{%
+  \IfFileExists{figures/architecture.jpg}{\includegraphics[width=0.95\linewidth]{figures/architecture.jpg}}{%
+  \IfFileExists{figures/architecture.pdf}{\includegraphics[width=0.95\linewidth]{figures/architecture.pdf}}{%
+    \SqueletteArchitecture}}}}
+
+% Photo de l'équipe (dernière page)
+\def\FichierPhoto{}
+\IfFileExists{figures/photo-equipe.jpg}{\def\FichierPhoto{figures/photo-equipe.jpg}}{%
+\IfFileExists{figures/photo-equipe.jpeg}{\def\FichierPhoto{figures/photo-equipe.jpeg}}{%
+\IfFileExists{figures/photo-equipe.png}{\def\FichierPhoto{figures/photo-equipe.png}}{}}}
+\newcommand{\PhotoEquipe}{%
+  \ifx\FichierPhoto\empty
+    \tikz\node[draw=gris, dashed, rounded corners=2pt, minimum width=0.85\linewidth,
+               minimum height=9.5cm, align=center, font=\sffamily\small\color{gris}]
+               {Photo de l'équipe à déposer :\\figures/photo-equipe.jpg};%
+  \else
+    {\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.8pt}%
+     \fcolorbox{principal!60}{white}{\includegraphics[width=0.9\linewidth,height=12.5cm,keepaspectratio]{\FichierPhoto}}}%
+  \fi}
+
+% ---------------------------------------------------------------------
+% MISE EN PAGE
+% ---------------------------------------------------------------------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.5pt plus 1pt}
+\renewcommand{\arraystretch}{1.18}
+\setlist{itemsep=1pt, topsep=2pt}
+
+\titleformat{\section}[block]{\Large\bfseries\sffamily\color{principal}}
+  {\thesection}{0.8em}{}[\vspace{2pt}{\color{principal!60}\titlerule[0.6pt]}]
+\titleformat{\subsection}{\large\bfseries\sffamily\color{principal}}
+  {\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily}
+  {\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{2.0ex plus 0.6ex minus .2ex}{1.0ex}
+\titlespacing*{\subsection}{0pt}{1.5ex plus 0.5ex minus .2ex}{0.7ex}
+
+\captionsetup{font=small, labelfont={bf,sf,color=principal}, labelsep=period}
+\captionsetup[table]{position=top, skip=4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\compterfalse\Logo{height=0.72cm}{1.6cm}{0.72cm}}
+\fancyhead[R]{\compterfalse\small\sffamily\color{gris}\Module \enspace|\enspace \AnneeUniv}
+\fancyfoot[L]{\compterfalse\small\sffamily\color{gris}\TitreCourt}
+\fancyfoot[C]{\compterfalse\small\sffamily\color{gris}Équipe \NumEquipe}
+\fancyfoot[R]{\small\sffamily\color{gris}\thepage\,/\,\pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{principal!60}\leaders\hrule height\headrulewidth\hfill}}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\entete}[1]{\textbf{\sffamily #1}}
+\newcommand{\ligneentete}{}
+
+% ---------------------------------------------------------------------
+% CODE
+% ---------------------------------------------------------------------
+\lstdefinelanguage{PowerShell}{
+  morekeywords={function,param,if,else,elseif,foreach,for,while,return,try,catch},
+  morekeywords=[2]{git,docker,python,uv,curl.exe,Copy-Item,Set-Location,
+                   Invoke-RestMethod,Test-Path,Get-Content},
+  sensitive=false, morecomment=[l]{\#}, morestring=[b]", morestring=[b]'}
+\lstdefinelanguage{YAML}{
+  keywords={true,false,null}, sensitive=false,
+  morecomment=[l]{\#}, morestring=[b]", morestring=[b]'}
+\lstset{
+  basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{fondcode},
+  frame=l, framerule=2pt, rulecolor=\color{principal!45},
+  xleftmargin=10pt, framexleftmargin=0pt, framesep=5pt, aboveskip=6pt, belowskip=6pt,
+  breaklines=true, columns=fullflexible, keepspaces=true, upquote=true,
+  showstringspaces=false, tabsize=4,
+  keywordstyle=\color{principal}\bfseries, keywordstyle=[2]\color{accent}\bfseries,
+  commentstyle=\color{gris}\itshape, stringstyle=\color{arem!85!black},
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1 {à}{{\`a}}1
+           {â}{{\^a}}1 {ç}{{\c c}}1 {ù}{{\`u}}1 {û}{{\^u}}1 {ô}{{\^o}}1
+           {î}{{\^i}}1 {ï}{{\"i}}1 {É}{{\'E}}1 {È}{{\`E}}1 {À}{{\`A}}1
+           {Ç}{{\c C}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1
+}
+\renewcommand{\lstlistingname}{Code}
+
+% =====================================================================
+\begin{document}
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% PAGE DE TITRE
+% ---------------------------------------------------------------------
+\begin{titlepage}
+\centering
+\Logo{width=5.6cm,height=2.2cm,keepaspectratio}{4cm}{2.4cm}\par
+\vspace{0.7cm}
+{\large\sffamily\Etablissement\par}
+\vspace{3pt}
+{\sffamily\color{gris}\Filiere\par}
+\vspace{1.0cm}
+{\sffamily\color{principal}Module « \Module{} »\par}
+\vspace{2pt}
+{\sffamily\color{gris}Année universitaire \AnneeUniv\par}
+\vspace{1.1cm}
+{\color{principal}\rule{\linewidth}{1.2pt}\par}
+\vspace{0.45cm}
+{\LARGE\bfseries\sffamily\color{principal}Rapport final du projet de fin de module\par}
+\vspace{0.5cm}
+{\Large\sffamily\TitreProjet\par}
+\vspace{0.35cm}
+{\color{principal}\rule{\linewidth}{1.2pt}\par}
+\vspace{0.9cm}
+{\large\sffamily\bfseries Équipe \NumEquipe\par}
+\vspace{0.4cm}
+\begin{tabular}{@{}L{6.2cm}L{7.2cm}@{}}
+\toprule
+\entete{Membre} & \entete{Rôle principal dans l'équipe}\\
+\midrule
+Ahmed Rayane Ramzi (\texttt{@RayaneRZ24}) & Architecture, SMD, MAD/PCA, TSPulse, concurrence PG, CI/Docker\\
+Othmane Moussawi (\texttt{@OthmaneW}) & Robustesse, incidents, agent LLM, évaluation, E2E Playwright\\
+\bottomrule
+\end{tabular}
+\vfill
+\begin{tabular}{@{}r@{\quad}l@{}}
+\textbf{Encadrement :} & \Encadrement\\
+\textbf{Date de remise :} & \DateRemise\\
+\textbf{Dépôt GitHub :} & \DepotGit\\
+\textbf{Version rendue :} & \TagVersion\\
+\end{tabular}
+\end{titlepage}
+
+% ---------------------------------------------------------------------
+% RÉSUMÉ
+% ---------------------------------------------------------------------
+\section*{Résumé}
+
+La supervision d'infrastructures serveurs expose les opérateurs à des dizaines de métriques corrélées (CPU, mémoire, disque, réseau), où des seuils isolés génèrent une forte fatigue d'alerte. \textbf{AnomalIA} est un prototype conteneurisé d'agent de monitoring intelligent conçu pour rejouer de manière causale le jeu de données \emph{Server Machine Dataset} (SMD : 28 machines, 38 variables, 708\,420 observations de test), détecter des écarts, les regrouper en incidents explicables et assister le diagnostic humain. L'architecture réunit Next.js~16/React/ECharts, FastAPI, PostgreSQL~18 et Docker Compose, et compare trois détecteurs : une méthode statistique robuste (MAD), un modèle de machine learning non supervisé multivarié (PCA) — codés en NumPy — et un modèle préentraîné d'IBM (TSPulse), complétés par un agent LLM à trois outils en lecture seule avec repli déterministe par règles. Sur le pilote commun de trois machines, PCA obtient le meilleur score F1 (55,88\,\%, contre 30,49\,\% pour MAD et 26,30\,\% pour TSPulse) ; sur les 28 machines, le regroupement en incidents corroborés réduit de 93\,\% le volume d'alertes MAD (5\,297 à 371 incidents, 37,7\,\% corrects, 71,6\,\% d'indicateur n\textsuperscript{o}\,1 conforme sur 204 paires recouvrantes). Principale limite : la précision point par point sur 28 machines (10,31\,\% MAD, 17,48\,\% PCA) reste exploratoire et insuffisante pour une mise en production directe.
+
+\medskip
+\textbf{Mots-clés :} supervision informatique, détection d'anomalies multivariée, séries temporelles SMD, regroupement d'incidents, agent de diagnostic LLM, Docker Compose.
+
+\clearpage
+\tableofcontents
+\clearpage
+
+% =====================================================================
+\section{Introduction}\label{sec:intro}
+% =====================================================================
+
+\subsection{Contexte et problème}
+
+\textbf{Sujet :} Agent de monitoring intelligent appliqué aux infrastructures informatiques et aux serveurs.
+
+Les serveurs de production exposent en continu plusieurs dizaines d'indicateurs système corrélés (processeur, charge, mémoire, disque et réseau). Lors d'un dysfonctionnement, plusieurs métriques dérivent conjointement : des seuils statiques indépendants génèrent alors une \emph{fatigue d'alerte} et n'aident pas l'opérateur à prioriser ses vérifications. Par ailleurs, dans les données réelles comme dans le jeu public \emph{Server Machine Dataset} (SMD)~\cite{su2019omnianomaly}, les anomalies sont rares (4,16\,\% du test) et les séries d'apprentissage ne comportent aucune annotation de panne. Une approche d'IA non supervisée combinant détection multivariée, regroupement d'alertes et agent de diagnostic outillé est donc pertinente pour trier les signaux, contextualiser les écarts et proposer des hypothèses vérifiables tout en respectant une causalité stricte (aucun accès au futur ni aux labels).
+
+\subsection{Utilisateur cible et scénario d'usage}
+
+\textbf{Utilisateur cible :} opérateur d'infrastructure (SRE / administrateur système) ou ingénieur évaluant des détecteurs sur télémétrie serveur, contraint par la lisibilité sous charge et l'impossibilité d'autoriser une action automatique non validée.
+
+\textbf{Scénario :}
+\begin{enumerate}
+  \item Sélectionner une des 28 machines SMD, une cadence de présentation (1 à 60\,obs/s) et une méthode de détection (MAD, PCA ou TSPulse).
+  \item Lancer, mettre en pause, reprendre ou arrêter la relecture causale et explorer les courbes par famille de ressources (CPU, mémoire, disque, réseau).
+  \item Inspecter les alertes persistées avec leurs mesures justificatives et revenir sur leur fenêtre exacte dans le graphique borné au curseur confirmé.
+  \item Consulter les incidents regroupés (filtre par défaut sur les incidents corroborés pour MAD), les indicateurs classés par rapport au seuil et les vérifications recommandées.
+  \item Demander un diagnostic structuré à l'agent (LLM compatible OpenAI si configuré, sinon repli automatique par règles) afin d'obtenir des hypothèses hiérarchisées à vérifier manuellement.
+\end{enumerate}
+
+\subsection{Objectifs mesurables}\label{sec:objectifs}
+
+Le tableau~\ref{tab:objectifs} synthétise les objectifs issus du cadrage initial et leur statut final (section~\ref{sec:evaluation}).
+
+\begin{table}[H]
+\centering\small
+\caption{Objectifs du projet}\label{tab:objectifs}
+\begin{tabularx}{\linewidth}{@{}L{0.7cm}YL{3.0cm}L{2.5cm}L{2.1cm}@{}}
+\toprule
+\ligneentete \entete{N°} & \entete{Objectif} & \entete{Indicateur} & \entete{Cible} & \entete{Atteint ?}\\
+\midrule
+O1 & Déployer une console causale reproductible sur SMD & Tests CI \& fuite labels & CI verte, 0 fuite & oui\\
+O2 & Améliorer la détection univariée par une approche multivariée & F1 micro 28 machines \& pilote 3 machines & PCA $>$ MAD \& comparé à TSPulse & oui (partiel : préc. $< 50\,\%$)\\
+O3 & Réduire la fatigue d'alerte et guider le triage & Réduction volume \& rappel confirmation & Réduction forte, rappel $\ge 50\,\%$ & oui (-93\,\%, 51,6\,\%)\\
+O4 & Encadrer un agent de diagnostic sans action automatique & Conformité JSON, outils RO, repli & 100\,\% validé, repli HTTP 200 & oui\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Cahier des charges}\label{sec:cdc}
+% =====================================================================
+
+\subsection{Exigences fonctionnelles}\label{sec:ef}
+
+Le tableau~\ref{tab:ef} recense les exigences fonctionnelles du MVP et des extensions livrées, accompagnées de leur preuve vérifiable dans le dépôt.
+
+\begin{table}[H]
+\centering\small
+\caption{Exigences fonctionnelles}\label{tab:ef}
+\begin{tabularx}{\linewidth}{@{}L{0.8cm}YL{1.3cm}L{1.4cm}L{4.0cm}@{}}
+\toprule
+\ligneentete \entete{ID} & \entete{Exigence} & \entete{Priorité} & \entete{Statut} & \entete{Preuve}\\
+\midrule
+EF1 & Ingestion, audit SHA-256 et séparation physique des labels SMD & MVP & fait & \texttt{scripts/\allowbreak prepare\_smd.py}, \texttt{test\_prepare\_smd.py}\\
+EF2 & Relecture causale 1--60\,obs/s, pause/reprise/arrêt et flux SSE & MVP & fait & \texttt{test\_replay.py}, E2E \texttt{integration.spec.ts}\\
+EF3 & Détecteurs MAD (statistique) et PCA (ML non supervisé) avec preuves & MVP & fait & \texttt{test\_detection.py}, \texttt{test\_multivariate.py}\\
+EF4 & Regroupement en incidents corroborés, classement et vérifications & MVP & fait & \texttt{test\_incidents.py}, figure~\ref{fig:capture1}\\
+EF5 & Agent LLM (3 outils en lecture seule, JSON validé) + repli par règles & MVP & fait & \texttt{test\_agent\_parsing.py}, \texttt{test\_agent\_client.py}\\
+EF6 & Intégration optionnelle du modèle préentraîné IBM TSPulse (CPU) & bonus & fait & \texttt{test\_tspulse.py}, \texttt{reports/\allowbreak tspulse\_pilot\_v3.json}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Exigences non fonctionnelles}
+
+Le tableau~\ref{tab:enf} précise les exigences de performance, de sécurité et de reproductibilité mesurées sur la version rendue.
+
+\begin{table}[H]
+\centering\small
+\caption{Exigences non fonctionnelles}\label{tab:enf}
+\begin{tabularx}{\linewidth}{@{}L{1.0cm}L{2.3cm}YL{2.3cm}L{2.9cm}@{}}
+\toprule
+\ligneentete \entete{ID} & \entete{Catégorie} & \entete{Exigence} & \entete{Cible} & \entete{Mesure obtenue}\\
+\midrule
+ENF1 & Performance & Lectures UI fluides sans blocage pendant un tick de calcul & 60\,obs/s, lectures non bloquées & 60\,obs/s, \texttt{REPEATABLE READ} validé\\
+ENF2 & Résilience LLM & Diagnostic borné en temps avec repli déterministe garanti & Budget $\le 60$\,s, HTTP 200 & Budget 60\,s, proxy 120\,s, repli testé\\
+ENF3 & Sécurité & Conteneur non-root, isolation labels, pagination signée & UID non-root, 0 vulnérabilité & UID 10001, HMAC, 0 vuln. Next.js 16.5.1\\
+ENF4 & Reproductibilité & Démarrage conteneurisé unique et protocoles expérimentaux figés & 1 commande Docker, CI verte & \texttt{compose.yaml}, 85 tests Py/PG + 10 E2E\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Évolution du périmètre}
+
+Quatre évolutions documentées ont eu lieu depuis la semaine~1 : (1) abandon du jeu e-commerce initial au profit exclusif de SMD, directement adapté aux serveurs ; (2) ajout de \textbf{TSPulse} comme troisième méthode optionnelle (conservée en option après le pilote, sans remplacer MAD par défaut) ; (3) renommage de l'interface et de la documentation en \textbf{AnomalIA} tout en gardant le paquet Python \texttt{smartops} et les variables \texttt{SMARTOPS\_*} pour la compatibilité des migrations ; (4) conduite de deux études hors ligne (calibration globale et référence protégée EWMA), non promues après échec sur le jeu de confirmation interne. Restent hors périmètre : supervision directe d'un hôte réel, journaux système, invention de dates/unités physiques et remédiation automatique.
+
+% =====================================================================
+\section{Architecture}\label{sec:archi}
+% =====================================================================
+
+\subsection{Vue d'ensemble}
+
+La figure~\ref{fig:archi} illustre l'architecture globale d'AnomalIA : la chaîne hors ligne de préparation et d'évaluation est physiquement séparée de la pile Docker Compose exécutée localement.
+
+\begin{figure}[htbp]
+\centering
+\FigureArchitecture
+\caption{Architecture générale de l'application AnomalIA}\label{fig:archi}
+\end{figure}
+
+Chaque composant de la figure~\ref{fig:archi} assure un rôle dédié :
+\begin{itemize}[nosep]
+  \item \textbf{Chaîne hors ligne (\texttt{scripts/}, \texttt{monitoring-smd}, \texttt{evaluation-smd}) :} prépare les fichiers Parquet vérifiés SHA-256 et isole les labels de test hors des conteneurs.
+  \item \textbf{Frontend Next.js~16 (\texttt{frontend}) :} affiche les courbes ECharts, les alertes et les incidents, et relaie les appels REST/SSE vers le backend via un proxy restreint à \texttt{/api/v1}.
+  \item \textbf{Backend FastAPI (\texttt{backend}, UID~10001) :} exécute le moteur de relecture causale, les détecteurs MAD/PCA/TSPulse, le regroupement en incidents et l'orchestrateur d'agent.
+  \item \textbf{Base PostgreSQL~18 et service \texttt{migrate} :} appliquent les 6 migrations Alembic et stockent exécutions, curseurs, profils et alertes avec lectures concurrentes \texttt{REPEATABLE READ}.
+  \item \textbf{Poids TSPulse et fournisseur LLM externe (optionnels) :} les poids préentraînés sont montés en lecture seule, tandis que le LLM (Ollama local ou API Groq/Gemini/OpenRouter) reste externe avec repli automatique par règles.
+\end{itemize}
+
+\subsection{Technologies retenues}
+
+Le tableau~\ref{tab:techno} récapitule les technologies principales retenues et la justification de chaque choix.
+
+\begin{table}[H]
+\centering\small
+\caption{Technologies retenues}\label{tab:techno}
+\begin{tabularx}{\linewidth}{@{}L{2.4cm}L{3.4cm}L{3.1cm}Y@{}}
+\toprule
+\ligneentete \entete{Composant} & \entete{Technologie et version} & \entete{Rôle} & \entete{Pourquoi ce choix}\\
+\midrule
+Interface & Next.js 16.5.1, React 19, ECharts~\cite{nextjs,echarts} & Console web, courbes 60\,obs/s, proxy SSE & Contrôle fin du flux SSE, proxy sécurisé, tests E2E Playwright\\
+API & FastAPI, Pydantic v2, SQLAlchemy 2~\cite{fastapi} & Routes REST/SSE, validation stricte, ORM & Typage fort, OpenAPI natif, streaming asynchrone léger\\
+Détecteurs & NumPy (MAD, PCA), PyTorch CPU + TSPulse~\cite{ekambaram2025tspulse,granitetsfm} & Scoring causal univarié, multivarié et préentraîné & Transparence mathématique, exécution CPU sans GPU dédié\\
+Agent LLM & Client OpenAI-compatible en pur Python + règles & Boucle d'outils en lecture seule et repli & Maîtrise complète du budget (60\,s), multi-fournisseurs, zéro surcouche\\
+Stockage & PostgreSQL 18~\cite{postgresql}, Alembic, Parquet & État transactionnel et séries temporelles & Transactions \texttt{REPEATABLE READ}, JSONB indexé, lecture Parquet rapide\\
+Conteneurs, CI & Docker Compose v2, \texttt{uv}, GitHub Actions & Déploiement 1 commande et validation continue & Dépendances verrouillées (\texttt{uv.lock}), CI reproductible\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Alternatives écartées}
+
+Le tableau~\ref{tab:alternatives} justifie quatre arbitrages techniques majeurs par rapport aux options écartées.
+
+\begin{table}[H]
+\centering\small
+\caption{Alternatives écartées}\label{tab:alternatives}
+\begin{tabularx}{\linewidth}{@{}L{2.7cm}L{2.9cm}L{2.9cm}Y@{}}
+\toprule
+\ligneentete \entete{Besoin} & \entete{Option retenue} & \entete{Option écartée} & \entete{Raison}\\
+\midrule
+Détection d'anomalies & MAD \& PCA en NumPy (non supervisés) & Random Forest (\texttt{sklearn}) & \texttt{train} ne comporte aucun label ; besoin d'explicabilité directe à 60\,obs/s\\
+Orchestration agent & Boucle \emph{tool-calling} en pur Python & LangChain / framework lourd & Contrôle exact des délais, erreurs d'outils et repli déterministe\\
+Interface de supervision & Next.js 16 + ECharts & Streamlit & Meilleure gestion du temps réel SSE, du proxy API et des tests E2E\\
+Suivi des expériences & Protocoles JSON + SHA-256 + Git & MLflow + DVC & Évite la surcharge RAM sur un poste contraint tout en garantissant la traçabilité\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Parcours d'une requête}
+
+Le parcours d'une demande de diagnostic sur un incident traverse quatre étapes de bout en bout :
+\begin{enumerate}
+  \item Dans l'interface Next.js (\texttt{localhost:3000}), l'opérateur clique sur \emph{Diagnostic par l'agent} ; le navigateur envoie \texttt{POST /api/backend/api/v1/runs/\{id\}/incidents/\{iid\}/diagnosis} (délai navigateur 150\,s).
+  \item Le proxy Next.js vérifie que le chemin appartient à \texttt{/api/v1}, puis relaie la requête au conteneur \texttt{backend} FastAPI (délai proxy 120\,s).
+  \item FastAPI ouvre une transaction PostgreSQL \texttt{REPEATABLE READ} en lecture seule pour extraire un instantané cohérent de l'incident et des séries bornées au curseur confirmé, puis vérifie le cache FIFO (256 entrées, indexé sur toutes les preuves).
+  \item Hors verrou de relecture, \texttt{agent.py} exécute la boucle d'outils (ou bascule vers le moteur par règles), valide le JSON contre la liste blanche et renvoie les hypothèses, le mode (\texttt{agent} ou \texttt{regles}), les vérifications et les limites affichées dans la console.
+\end{enumerate}
+
+% =====================================================================
+\section{Données et modèle}\label{sec:donnees}
+% =====================================================================
+
+\subsection{Jeu de données}
+
+Le tableau~\ref{tab:donnees} résume les caractéristiques du jeu de données unique retenu, SMD~\cite{su2019omnianomaly}.
+
+\begin{table}[H]
+\centering\small
+\caption{Caractéristiques du jeu de données}\label{tab:donnees}
+\begin{tabularx}{\linewidth}{@{}L{4.2cm}Y@{}}
+\toprule
+\ligneentete \entete{Caractéristique} & \entete{Valeur}\\
+\midrule
+Source et licence & \emph{Server Machine Dataset} (SMD), dépôt \texttt{NetManAIOps/OmniAnomaly}, révision figée \texttt{7fb0e0ac...}, licence MIT (\texttt{third\_party/SMD-LICENSE.txt})\\
+Taille & 113 fichiers ($\approx 486$\,Mo bruts), 28 machines, 38 variables/machine ; 708\,405 observations \texttt{train} et 708\,420 observations \texttt{test}\\
+Répartition & 4 familles (CPU/charge, mémoire, disque, réseau) ; 29\,444 points anormaux en test (4,156\,\%) répartis en 327 segments contigus\\
+Données personnelles & Aucune : métriques techniques normalisées dans $[0, 1]$ et anonymisées (\texttt{machine-1-1} à \texttt{machine-3-11})\\
+Découpage & Interne par machine : 80\,\% ajustement / 20\,\% calibration sur \texttt{train} ; études comparatives : 14 dév. / 7 val. / 7 confirmation (tri SHA-256) + pilote 3 machines\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Prétraitement}
+
+Le pipeline de données est entièrement reproductible sans fuite en trois étapes :
+\begin{enumerate}
+  \item \textbf{Téléchargement vérifié (\texttt{scripts/download\_smd.py}) :} récupération des 113 fichiers à la révision figée et contrôle SHA-256 (mode \texttt{--verify-only} hors ligne).
+  \item \textbf{Audit d'intégrité (\texttt{scripts/audit\_smd.py}) :} confirme 0 valeur manquante (NaN), 0 infini, 0 doublon et 0 valeur hors $[0, 1]$, tout en repérant 2 à 10 colonnes constantes par machine (traitées par un plancher de dispersion).
+  \item \textbf{Conversion Parquet et séparation physique (\texttt{scripts/prepare\_smd.py}) :} écriture de \texttt{train.parquet} et \texttt{test.parquet} (index entier \texttt{sample\_index}, sans dates inventées) dans \texttt{data/monitoring-smd/}, et isolement strict de \texttt{labels.parquet} et \texttt{interpretation.txt} dans \texttt{data/evaluation-smd/} (jamais monté dans Docker).
+\end{enumerate}
+
+\subsection{Modèle ou LLM}
+
+AnomalIA combine trois détecteurs causaux sur séries temporelles et un LLM optionnel pour le diagnostic (tableau~\ref{tab:modele}).
+
+\begin{table}[H]
+\centering\small
+\caption{Modèles de détection et LLM de diagnostic}\label{tab:modele}
+\begin{tabularx}{\linewidth}{@{}L{4.2cm}Y@{}}
+\toprule
+\ligneentete \entete{Paramètre} & \entete{Valeur}\\
+\midrule
+Détecteurs locaux & \texttt{robust-mad-v1} (médiane/MAD, NumPy) et \texttt{pca-joint-v1} (ML non supervisé, 90\,\% variance, scores $Q$ et $T^2$, NumPy)\\
+Modèle préentraîné & \texttt{tspulse-v1} — IBM Granite TSPulse (\texttt{granite-timeseries-tspulse-r1}, révision SHA-256 vérifiée, sans fine-tuning, fenêtre causale 512$\rightarrow$16, CPU 1 thread)\\
+LLM de diagnostic & Compatible OpenAI : Ollama local (\texttt{qwen3.5:9b}, \texttt{llama3.2:3b}) ou API Groq (\texttt{openai/gpt-oss-120b}) ; optionnel avec repli par règles\\
+Paramètres de génération & Température basse, plafond 768 jetons, budget global 60\,s, sortie JSON stricte\\
+Modèle d'embeddings & Sans objet (séries numériques structurées, pas de RAG textuel)\\
+Seuils et persistance & Quantile 0,995 sur les 20\,\% de calibration de \texttt{train} ; alerte ouverte après 3 dépassements consécutifs, close après 5 retours normaux\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ce choix hybride évite tout apprentissage supervisé impossible sur \texttt{train} (dépourvu de labels), garantit une exécution temps réel à 60\,obs/s sur CPU pour MAD et PCA, permet de comparer rigoureusement un modèle de fondation préentraîné (TSPulse), et réserve le LLM à la synthèse explicative encadrée sur des incidents déjà filtrés.
+
+\subsection{Agent et outils}
+
+La figure~\ref{fig:pipeline} illustre la chaîne causale complète et l'orchestration de l'agent. La boucle \emph{tool-calling} (\texttt{src/smartops/agent.py}) suit le schéma observer--décider--répondre sur au plus \textbf{8 étapes par tentative} (2 tentatives partageant un budget de 60\,s) avant validation JSON stricte ou bascule immédiate sur le moteur déterministe par règles. Le tableau~\ref{tab:outils} détaille ses trois outils en lecture seule.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/pipeline_agent.pdf}
+\caption{Chaîne causale du signal au diagnostic, outils en lecture seule et garde-fous}\label{fig:pipeline}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Outils de l'agent}\label{tab:outils}
+\begin{tabularx}{\linewidth}{@{}L{3.1cm}YL{2.3cm}L{2.5cm}L{3.1cm}@{}}
+\toprule
+\ligneentete \entete{Outil} & \entete{Rôle} & \entete{Entrées} & \entete{Sorties} & \entete{Garde-fou}\\
+\midrule
+\texttt{lire\_mesures} & Calcule médiane, min, max et référence avant/pendant l'écart & \texttt{indicateur}, fenêtre \texttt{avant} & Stats JSON normalisées & Borné au curseur confirmé ; fenêtre $\in [10, 2000]$ ; indicateur dans l'incident\\
+\texttt{catalogue\_\allowbreak verifications} & Fournit signatures métier et contrôles opérationnels & Optionnel : composant & Liste des IDs (\texttt{CPU-1}, \texttt{NET-1}\ldots) & Lecture seule ; liste blanche figée, aucune exécution shell\\
+\texttt{incidents\_\allowbreak precedents} & Renvoie l'historique des incidents antérieurs de la lecture & Aucune & Résumé chronologique & Strictement limité au run courant et au passé du curseur\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Réalisation}\label{sec:realisation}
+% =====================================================================
+
+\subsection{Organisation du dépôt}
+
+Le dépôt suit une séparation claire entre cœur Python, interface web, migrations, scripts expérimentaux et tests :
+
+\begin{lstlisting}[language={}]
+AnomalIA/
+|-- src/smartops/        # Coeur Python (api, replay, detection, multivariate, tspulse, incidents, agent)
+|-- frontend/            # Console Next.js 16 / TypeScript, proxy API/SSE et suite E2E Playwright
+|-- migrations/          # 6 migrations Alembic versionnees (0001 a 0006, index d'alertes reversibles)
+|-- config/              # Protocoles JSON figes (dataset, comparison, incident, tspulse_pilot_v3)
+|-- scripts/             # Telechargement SHA-256, audit, preparation Parquet et evaluations hors ligne
+|-- tests/               # 17 modules pytest (unitaires, integration PostgreSQL 18, concurrence)
+|-- reports/             # Rapports JSON/CSV versionnes et archives de validation
+|-- docs/                # Rapport final LaTeX/PDF, diapositives PDF et fiche de suivi
+|-- compose.yaml         # Orchestration 4 services (postgres, migrate, backend, frontend)
+|-- README.md            # Guide de demarrage, liens livrables et limites documentees
+\end{lstlisting}
+
+\subsection{API}
+
+Le tableau~\ref{tab:routes} récapitule les routes principales exposées par FastAPI (exemples complets en annexe~\ref{ann:endpoints}).
+
+\begin{table}[H]
+\centering\small
+\caption{Routes de l'API}\label{tab:routes}
+\begin{tabularx}{\linewidth}{@{}L{1.4cm}L{5.5cm}YL{2.1cm}@{}}
+\toprule
+\ligneentete \entete{Méth.} & \entete{Route} & \entete{Rôle} & \entete{Codes}\\
+\midrule
+GET & \texttt{/health} & Disponibilité API et tables PostgreSQL migrées & 200, 503\\
+GET & \texttt{/api/v1/scenarios} & Liste les 28 machines SMD et leurs 38 variables & 200, 503\\
+POST & \texttt{/api/v1/runs} & Crée une lecture idempotente (machine, cadence, détecteur) & 201, 200, 409, 422\\
+POST & \texttt{/api/v1/runs/\{id\}/commands} & Pilote la lecture (\texttt{start}, \texttt{pause}, \texttt{resume}, \texttt{stop}) & 200, 404, 409, 503\\
+GET & \texttt{/api/v1/runs/\{id\}/metrics} & Pagine une série jusqu'au curseur (curseur signé HMAC) & 200, 400, 404\\
+GET & \texttt{/api/v1/runs/\{id\}/events} & Flux temps réel SSE avec reprise \texttt{Last-Event-ID} & 200, 400, 404\\
+GET & \texttt{/api/v1/runs/\{id\}/alerts} & Alertes persistées et compteurs par ressource/indicateur & 200, 422\\
+GET & \texttt{/api/v1/runs/\{id\}/incidents} & Regroupement dynamique en incidents (\texttt{corroborated}) & 200, 404\\
+POST & \texttt{/api/v1/runs/\{id\}/\allowbreak incidents/\{iid\}/diagnosis} & Diagnostic par agent LLM ou repli règles (cache FIFO) & 200, 404\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Interface}
+
+La figure~\ref{fig:interface} présente l'écran principal d'AnomalIA (\texttt{http://localhost:3000}). L'opérateur y sélectionne la machine, la cadence (1 à 60\,obs/s) et la méthode, pilote la relecture, suit en direct l'état des quatre familles de ressources et explore la courbe ECharts bornée au curseur confirmé. Les panneaux inférieurs d'incidents, de vérifications et de preuves d'alertes sont illustrés en annexe~\ref{ann:captures} (figures~\ref{fig:capture1} et~\ref{fig:capture2}).
+
+\begin{figure}[htbp]
+\centering
+\ImageOuCadre{capture-interface}{0.78\linewidth}{4.5cm}{Capture à déposer :\\figures/capture-interface.png}
+\caption{Écran principal de l'interface AnomalIA (vue d'ensemble, contrôles et graphique CPU)}\label{fig:interface}
+\end{figure}
+
+\subsection{Cœur intelligent de l'application}
+
+La chaîne intelligente combine deux étages complémentaires. Premièrement, le moteur causal exécute à chaque tick de 100\,ms le détecteur sélectionné (\texttt{robust-mad-v1}, \texttt{pca-joint-v1} ou \texttt{tspulse-v1}), ouvre une alerte après 3 dépassements consécutifs et persiste ses mesures justificatives dans PostgreSQL. Deuxièmement, à la consultation, \texttt{incidents.py} fusionne les alertes proches ($\le 30$ observations) en incidents corroborés, puis \texttt{agent.py} soumet l'incident sérialisé à un prompt système strict imposant l'usage des outils en lecture seule et une réponse JSON structurée (\texttt{resume}, \texttt{hypotheses}, \texttt{verifications}, \texttt{limites}). L'extracteur \texttt{\_parse} isole l'objet JSON final même après un bloc de raisonnement (\texttt{<think>}), le validateur filtre tout élément hors liste blanche et impose la mention de l'absence de journaux ; toute erreur réseau, dépassement du budget de 60\,s ou JSON invalide déclenche immédiatement le moteur déterministe par règles (sans mise en cache d'un repli temporaire).
+
+\subsection{Extraits de code commentés}
+
+Deux extraits courts ($\le 15$ lignes) éclairent les décisions techniques structurantes. Le code~\ref{code:pca} présente l'ajustement PCA non supervisé en pur NumPy et la calibration des seuils $Q$ et $T^2$ sur \texttt{train} seul.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python, caption={Ajustement PCA et calibration causale sur \texttt{train} (\texttt{src/smartops/multivariate.py})}, label={code:pca}]
+fit = (values[:boundary] - center) / scale
+mean = fit.mean(axis=0)
+fit = fit - mean
+covariance = fit.T @ fit / max(len(fit) - 1, 1)
+eigenvalues, basis = np.linalg.eigh(covariance)
+order = np.argsort(eigenvalues)[::-1]
+eigenvalues, basis = np.maximum(eigenvalues[order], 0), basis[:, order]
+total = eigenvalues.sum()
+rank = min(int(np.searchsorted(np.cumsum(eigenvalues) / total,
+    CONFIG["explained_variance"])) + 1, len(names) - 1) if total > 1e-12 else 0
+basis = basis[:, :rank]
+q, t2, _, _ = components(profile, values[boundary:])
+q_thr = max(CONFIG["minimum_residual_threshold"], float(np.quantile(q, .995)))
+t2_thr = max(float(rank + 6 * np.sqrt(2 * max(rank, 1))), float(np.quantile(t2, .995)))
+\end{lstlisting}
+\end{minipage}
+
+\textbf{Explication :} Les 80\,\% chronologiques de \texttt{train} (\texttt{:boundary}) servent à estimer le sous-espace principal (90\,\% de variance expliquée), puis les 20\,\% suivants calibrent les seuils de résidu $Q$ et de distance de Hotelling $T^2$ au quantile 0,995, sans jamais accéder aux labels ni aux observations de test.
+
+Le code~\ref{code:agent} montre le garde-fou anti-hallucination appliqué à la sortie JSON de l'agent LLM.
+
+\begin{lstlisting}[language=Python, caption={Validation par liste blanche de la sortie JSON de l'agent (\texttt{src/smartops/agent.py})}, label={code:agent}]
+valid_indicators = {i["feature_id"] for i in incident["indicators"]}
+hypotheses = []
+for item in raw.get("hypotheses", []):
+    kept = [i for i in item.get("indicateurs", []) if i in valid_indicators]
+    conf = item.get("confiance", "faible")
+    if item.get("cause") and kept and conf in CONFIDENCE:
+        hypotheses.append({"cause": str(item["cause"]).strip(),
+                           "indicateurs": kept, "confiance": conf})
+verifications = [c for c in raw.get("verifications", []) if c in CHECKS]
+if "sans journaux" not in limites.lower():
+    limites = f"{limites} Mesures normalisées, sans journaux ni processus observés."
+\end{lstlisting}
+
+\textbf{Explication :} Tout indicateur inventé hors de l'incident courant et tout contrôle hors du catalogue \texttt{CHECKS} sont rejetés automatiquement ; si le modèle omet la limite sur l'absence de journaux, le validateur l'ajoute de manière déterministe.
+
+% =====================================================================
+\section{Tests et qualité}\label{sec:tests}
+% =====================================================================
+
+\subsection{Stratégie de test}
+
+La qualité logicielle repose sur trois niveaux automatisés détaillés dans le tableau~\ref{tab:strategie}.
+
+\begin{table}[H]
+\centering\small
+\caption{Stratégie de test}\label{tab:strategie}
+\begin{tabularx}{\linewidth}{@{}L{2.2cm}YL{4.2cm}L{1.5cm}@{}}
+\toprule
+\ligneentete \entete{Niveau} & \entete{Ce qui est testé} & \entete{Fichier(s)} & \entete{Nombre}\\
+\midrule
+Unitaire & Config, préparation SMD, causalité, MAD/PCA/TSPulse, incidents, parsing/client agent, études & 15 modules \texttt{tests/test\_*.py} (hors PG/model) & 70\\
+Intégration & PostgreSQL 18 réel (schémas isolés), concurrence \texttt{REPEATABLE READ}, curseurs HMAC, migration 0006 & \texttt{test\_postgres.py}, \texttt{test\_replay\_\allowbreak concurrency.py} & 15 (+1 \texttt{model})\\
+Bout en bout & Lecture/pause/reprise/arrêt, filtres, incidents, vérifications, repli règles, mobile, pannes proxy & \texttt{frontend/e2e/*.spec.ts} (Playwright) & 10 (+1 live)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Résultats}
+
+Le tableau~\ref{tab:qualite} présente les résultats mesurés sur la version rendue (localement et en CI).
+
+\begin{table}[H]
+\centering\small
+\caption{Résultats des contrôles de qualité}\label{tab:qualite}
+\begin{tabularx}{\linewidth}{@{}L{2.3cm}L{6.2cm}Y@{}}
+\toprule
+\ligneentete \entete{Contrôle} & \entete{Commande} & \entete{Résultat}\\
+\midrule
+Tests Python & \texttt{pytest tests -m "not model" -q} (CI avec PG 18) & 85 passed, 0 failed (70 sans PG en local)\\
+Couverture & \texttt{pytest --cov} & non utilisé\\
+Style Python & \texttt{ruff check src scripts tests migrations} & 0 remarque (\texttt{All checks passed!})\\
+Types & \texttt{npm run typecheck} (TypeScript) ; \texttt{mypy} & 0 erreur TS ; \texttt{mypy} non utilisé\\
+Sécurité & \texttt{npm audit --omit=dev --audit-level=high} & 0 vulnérabilité connue (Next.js 16.5.1)\\
+Tests E2E & \texttt{npx playwright test} (images Docker finales) & 10 passed, 0 failed (34,8\,s)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Intégration continue}
+
+Le workflow GitHub Actions (\texttt{.github/workflows/ci.yml}) se déclenche sur chaque \emph{push} et \emph{pull request} vers \texttt{main} avec un service PostgreSQL~18 dédié. Il enchaîne dans l'ordre : \texttt{uv sync --locked}, \texttt{ruff check}, \texttt{npm ci}, \texttt{npm run typecheck}, \texttt{npm audit --omit=dev}, construction des deux images Docker (\texttt{smartops-backend} et \texttt{smartops-frontend}), exécution complète des 85 tests \texttt{pytest} sur PostgreSQL~18, migration \texttt{alembic upgrade head}, démarrage des serveurs avec sondes de disponibilité et exécution des 10 scénarios Playwright.
+
+\textbf{Dernière exécution réussie :} \url{https://github.com/RayaneRZ24/AnomalIA/actions/runs/48382611530}
+
+% =====================================================================
+\section{Évaluation}\label{sec:evaluation}
+% =====================================================================
+
+\subsection{Protocole}
+
+L'évaluation repose sur le jeu de test officiel de SMD (708\,420 observations, 29\,444 points anormaux, 327 segments, 28 machines) et ses attributions d'indicateurs (\texttt{interpretation\_label}), utilisés exclusivement a posteriori. Tous les paramètres sont figés \emph{avant} exécution dans les protocoles \texttt{config/\allowbreak *\_protocol.json} ; les détecteurs tournent avec les réglages exacts de l'application, sans aucune correction postérieure par segment (\emph{no point-adjustment}). Les comparaisons d'incidents et d'études hors ligne suivent un découpage déterministe 14 dév. / 7 validation / 7 confirmation (tri SHA-256), et TSPulse est comparé à MAD et PCA sur le pilote commun de 3 machines (\texttt{machine-1-1}, \texttt{machine-2-1}, \texttt{machine-3-1}, 80\,873 observations, 25 segments) sur poste Windows CPU (réglage \texttt{SMARTOPS\_\allowbreak TORCH\_THREADS=1}, débit 151--170\,obs/s hors calibration).
+
+\subsection{Résultats chiffrés}
+
+La figure~\ref{fig:comparaison} et le tableau~\ref{tab:resultats} synthétisent les performances mesurées sur le pilote de 3 machines et sur l'ensemble des 28 machines.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/comparaison_detecteurs.pdf}
+\caption{Comparaison des méthodes : (A) pilote commun de 3 machines et (B) 28 machines SMD point par point vs incidents corroborés MAD}\label{fig:comparaison}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Résultats de l'évaluation hors ligne sur SMD}\label{tab:resultats}
+\begin{tabularx}{\linewidth}{@{}L{3.5cm}YL{2.0cm}L{3.1cm}@{}}
+\toprule
+\ligneentete \entete{Métrique} & \entete{Définition} & \entete{Cible} & \entete{Mesure}\\
+\midrule
+F1 micro 28 machines (point par point) & Moyenne harmonique précision/rappel sur 708\,420 obs. (sans \emph{point-adjustment}) & PCA $>$ MAD & MAD 17,58\,\% $\rightarrow$ PCA 24,83\,\% (-61\,\% FP)\\
+Précision 28 machines (point par point) & Part de points alertés réellement anormaux & $\ge 50\,\%$ (prod.) & MAD 10,31\,\% / PCA 17,48\,\% (\textbf{non atteint})\\
+F1 pilote 3 machines (80\,873 obs.) & Comparaison commune PCA / MAD / TSPulse sur 3 machines pilotes & Comparer à TSPulse & PCA \textbf{55,88\,\%} $>$ MAD 30,49\,\% $>$ TSPulse 26,30\,\%\\
+Réduction volume d'alertes (MAD) & Passage des alertes brutes aux incidents corroborés ($\ge 2$ indicateurs, $\le 30$ obs.) & Réduire la fatigue & 5\,297 $\rightarrow$ 371 incidents (\textbf{-93\,\%})\\
+Qualité incidents MAD (28 machines) & Part d'incidents recouvrant une anomalie et rappel des segments (confirmation entre parenthèses) & Rappel $\ge 50\,\%$ & 37,7\,\% corrects (38,9\,\%) ; rappel 56,9\,\% (51,6\,\%)\\
+Indicateur principal (HitRate@1) & Accord de l'indicateur n\textsuperscript{o}\,1 avec \texttt{interpretation\_label} sur 204 paires recouvrantes & $>$ hasard (19,0\,\%) & \textbf{71,6\,\%} (3,7$\times$ le hasard)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Côté agent LLM, les tests unitaires valident la boucle d'outils et le repli ; un essai CPU local isolé avec \texttt{llama3.2:3b} aboutit en 57,3\,s (avec appel à \texttt{lire\_mesures}), et la démonstration avec \texttt{qwen3.5:9b} produit 6 consultations d'outils et 3 hypothèses hiérarchisées. Les deux variantes hors ligne (calibration globale : F1 18,80\,\% ; EWMA protégée : F1 20,04\,\%) ont échoué sur le jeu de confirmation interne et n'ont pas été promues.
+
+\textbf{Commandes :} \texttt{uv run --no-sync python scripts/compare\_detectors.py} (28 machines),\\
+\texttt{scripts/evaluate\_incidents.py} (incidents) et \texttt{scripts/evaluate\_tspulse.py} (pilote).
+
+\subsection{Analyse des erreurs}
+
+L'audit systématique (\texttt{scripts/diagnose\_detectors.py}) met en évidence quatre types d'erreurs concrètes détaillées dans le tableau~\ref{tab:erreurs}.
+
+\begin{table}[H]
+\centering\scriptsize
+\caption{Analyse des erreurs relevées lors de l'évaluation}\label{tab:erreurs}
+\begin{tabularx}{\linewidth}{@{}L{0.4cm}L{2.3cm}L{2.0cm}L{2.3cm}YL{2.6cm}@{}}
+\toprule
+\ligneentete \entete{N°} & \entete{Entrée} & \entete{Attendu} & \entete{Obtenu} & \entete{Cause probable} & \entete{Correction}\\
+\midrule
+1 & \texttt{machine-3-4} (\texttt{mem\_u\_e}, 23\,687 obs.) & Alertes sur les 8 segments anormaux & Alerte ouverte 20\,943 obs. (19\,976 norm., préc. 4,6\,\%) & Décalage de régime entre \texttt{train} (méd. 0,985) et \texttt{test} (méd. 0,102) & Adaptation robuste bornée sans absorber les vraies pannes\\
+2 & \texttt{machine-2-2} ($[18\,541, 19\,382)$) & Détection du segment long (841 obs.) & Manqué par MAD et PCA (rappel 1,6\,\% / 1,1\,\%) & Anomalie subtile restant sous les seuils calibrés sur \texttt{train} & Tester \emph{Isolation Forest} ou score hybride non supervisé\\
+3 & Pilote 3 machines (\texttt{machine-2-1}, TSPulse) & Détection des 13 segments (rappel élevé) & 3\,323/4\,172 pts manqués (rappel 3,16\,\% sur \texttt{2-1}) & Scoring canal par canal sans fine-tuning ni corrélations SMD & Garder TSPulse en option ; ne pas remplacer MAD/PCA\\
+4 & Essai Ollama GPU \& \texttt{llama3.2:3b} CPU & Diagnostic LLM complet dans le délai & Repli règles GPU (50,4\,s) ; oubli mention logs CPU & Temps de chargement modèle ; consigne partiellement suivie & Budget 60\,s, proxy 120\,s et rappel logs imposé dans \texttt{agent.py}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Limites assumées}
+
+\begin{itemize}
+  \item \textbf{Précision point par point exploratoire :} 5 machines concentrent 48,7\,\% des faux positifs MAD et 83,6\,\% pour PCA, et le jeu SMD a été observé au fil des expériences ; les détecteurs ne sont pas prêts pour une astreinte en production sans validation sur un banc indépendant.
+  \item \textbf{Absence de journaux système et d'unités physiques :} une valeur de \texttt{0,8} n'est pas \og 80\,\% \fg{} et le chiffre de 71,6\,\% de \emph{HitRate@1} mesure le classement d'un indicateur, jamais une preuve de cause racine.
+  \item \textbf{Qualité LLM non notée sur un corpus annoté en causes :} les niveaux de confiance (\emph{faible}, \emph{moyenne}, \emph{élevée}) sont qualitatifs et chaque hypothèse doit être vérifiée manuellement par l'opérateur.
+\end{itemize}
+
+% =====================================================================
+\section{Sécurité et déploiement}\label{sec:securite}
+% =====================================================================
+
+\subsection{Validation des entrées}
+
+Toutes les entrées sont validées côté backend par des schémas Pydantic~v2 stricts et côté frontend par les contrôles de formulaire. Sont rejetés avec un code HTTP explicite : une cadence hors $[1, 60]$, un détecteur ou une ressource inconnus (\texttt{422}), un \texttt{offset} ou index négatif, un \texttt{Last-Event-ID} invalide ou un curseur de pagination altéré (\texttt{400}), un conflit d'idempotence \texttt{request\_id}/\texttt{command\_id} ou deux lectures actives simultanées (\texttt{409}), un incident inexistant (\texttt{404}), ainsi qu'un démarrage sans référence d'apprentissage ou poids TSPulse (\texttt{503}). Le proxy Next.js refuse toute route hors \texttt{/api/v1}.
+
+\subsection{Injection de consignes et usage des outils}
+
+Le prompt système est strictement séparé des données d'incident (sérialisées en JSON numérique, sans texte libre utilisateur). L'agent ne dispose que de trois outils en lecture seule bornés au curseur, sur au plus 8 étapes et 60\,s, et sa sortie est filtrée par liste blanche (code~\ref{code:agent}). \textbf{Tests avec entrées piégées (\texttt{tests/test\_agent\_parsing.py}) :} nous avons vérifié le comportement face à des appels d'outils malformés (\texttt{null}, \texttt{"oops"}, \texttt{float("inf")}), des sorties préfixées par des balises parasites (\texttt{<think>Compare \{unknown\} first.</think>}) ou des objets JSON imbriqués factices, des types JSON incompatibles (\texttt{"hypotheses": null}) et des indicateurs hors périmètre. Dans tous les cas, l'outil renvoie une erreur structurée exploitable par le modèle, le parseur extrait uniquement le diagnostic final valide ou le validateur lève \texttt{ValueError} et déclenche le repli déterministe par règles (HTTP~200).
+
+\subsection{Secrets et données personnelles}
+
+\begin{itemize}
+  \item \textbf{Secrets :} \texttt{POSTGRES\_PASSWORD}, \texttt{LLM\_API\_KEY} et \texttt{CURSOR\_SIGNING\_KEY} ($\ge 32$ caractères) sont stockés uniquement dans le fichier local \texttt{.env}, lus via \texttt{SecretStr} Pydantic et jamais exposés dans les réponses HTTP ni les journaux.
+  \item \textbf{Exclusion de Git :} \texttt{.env} est ignoré via \texttt{.gitignore} (vérifiable par \texttt{git check-ignore .env}) ; seul \texttt{.env.example} sans secret est versionné.
+  \item \textbf{Données personnelles :} aucune donnée personnelle (RGPD) n'est traitée ni journalisée ; SMD ne contient que des métriques système normalisées anonymes. En cas d'usage confidentiel hors projet universitaire, Ollama en local évite toute sortie réseau.
+\end{itemize}
+
+\subsection{Déploiement}
+
+L'application se lance en une commande via \texttt{compose.yaml} (4 services et 2 volumes persistants \texttt{postgres\_data} et \texttt{tspulse\_profiles} ; \texttt{monitoring-smd} et les poids TSPulse sont montés en lecture seule \texttt{ro}). Le tableau~\ref{tab:services} détaille les services déployés et l'annexe~\ref{ann:installation} fournit le guide complet d'installation.
+
+\begin{table}[H]
+\centering\small
+\caption{Services déployés par Docker Compose}\label{tab:services}
+\begin{tabularx}{\linewidth}{@{}L{1.9cm}L{3.5cm}L{2.5cm}Y@{}}
+\toprule
+\ligneentete \entete{Service} & \entete{Image ou Dockerfile} & \entete{Port (local)} & \entete{Vérification de santé}\\
+\midrule
+\texttt{postgres} & \texttt{postgres:18-alpine} & \texttt{127.0.0.1:15432} & \texttt{pg\_isready -U \$POSTGRES\_USER -d \$POSTGRES\_DB}\\
+\texttt{migrate} & \texttt{Dockerfile} (\texttt{smartops-backend}) & — & \texttt{alembic upgrade head} (code retour 0)\\
+\texttt{backend} & \texttt{Dockerfile} (Python 3.13, UID 10001) & \texttt{127.0.0.1:18000} & \texttt{GET http://127.0.0.1:8000/health}\\
+\texttt{frontend} & \texttt{frontend/Dockerfile} (Node 24) & \texttt{127.0.0.1:3000} & \texttt{fetch('http://127.0.0.1:3000')}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Gestion de projet}\label{sec:gestion}
+% =====================================================================
+
+\subsection{Déroulé des trois semaines}\label{sec:deroule}
+
+Le tableau~\ref{tab:deroule} compare les jalons prévus et réalisés sur les trois semaines, en renvoyant à la fiche de suivi déposée dans le dépôt.
+
+\begin{table}[H]
+\centering\small
+\caption{Déroulé du projet}\label{tab:deroule}
+\begin{tabularx}{\linewidth}{@{}L{1.6cm}L{2.8cm}L{3.4cm}YL{2.5cm}@{}}
+\toprule
+\ligneentete \entete{Semaine} & \entete{Livrable prévu} & \entete{Réalisé} & \entete{Écart et raison} & \entete{Fiche de suivi}\\
+\midrule
+Semaine 1 & L1 : cadrage, choix dataset et squelette fonctionnel & Audit SMD (113 fichiers), socle Next.js, FastAPI, PG, Docker, MAD/PCA, durcissement proxy, worker et non-root & Abandon du dataset e-commerce au profit de SMD (cohérence serveur) & \texttt{docs/fiche-\allowbreak de-suivi.md} (L1)\\
+Semaine 2 & L2 : MVP mesuré sur jeu de test & TSPulse causal + pilote 3 machines, incidents corroborés, agent LLM (3 outils + repli), évaluation 28 machines, E2E & TSPulse ajouté en option ; 2 variantes hors ligne écartées sur confirmation & \texttt{docs/fiche-\allowbreak de-suivi.md} (L2)\\
+Semaine 3 & L3 : déploiement, audit, rapport et soutenance & 8 commits d'audit (\texttt{REPEATABLE READ}, HMAC, Next.js 16.5.1, 85 tests Py/PG + 10 E2E), CI verte, rapport et slides & Renommage UI AnomalIA (compatibilité \texttt{smartops} conservée) & \texttt{docs/fiche-\allowbreak de-suivi.md} (L3)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Organisation de l'équipe}
+
+Le binôme s'est réparti le projet en deux blocs complémentaires (données/détecteurs/infrastructure d'une part ; robustesse/incidents/agent LLM/E2E d'autre part), avec des fusions régulières sur \texttt{main}, des revues croisées documentées dans \texttt{docs\_informatifs/audit\_ameliorations.md} et une validation systématique par GitHub Actions avant chaque jalon.
+
+\subsection{Contributions par membre}\label{sec:contrib}
+
+Le tableau~\ref{tab:contrib} détaille les contributions vérifiées par \texttt{git shortlog -sn --no-merges} sur la version rendue.
+
+\begin{table}[H]
+\centering\small
+\caption{Contributions par membre}\label{tab:contrib}
+\begin{tabularx}{\linewidth}{@{}L{3.9cm}YL{1.4cm}L{1.9cm}@{}}
+\toprule
+\ligneentete \entete{Membre} & \entete{Tâches principales} & \entete{Commits} & \entete{Part estimée}\\
+\midrule
+Ahmed Rayane Ramzi (\texttt{@RayaneRZ24}) & Audit/préparation SMD, socle initial, MAD \& PCA, intégration TSPulse et pilote, concurrence \texttt{REPEATABLE READ}/HMAC, durcissement Docker/CI, Next.js 16.5.1, rapport final & 16 & 50\,\%\\
+Othmane Moussawi (\texttt{@OthmaneW}) & Résilience worker/proxy et conteneur non-root, regroupement en incidents, explications/vérifications, agent LLM (3 outils, Groq/Ollama), évaluation 28 machines des incidents, tests E2E et audit initial & 19 & 50\,\%\\
+\midrule
+\textbf{Total} & & 35 & 100\,\%\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Difficultés rencontrées et solutions}
+
+Le tableau~\ref{tab:difficultes} rassemble les trois difficultés techniques qui ont le plus pesé sur le projet et les solutions adoptées.
+
+\begin{table}[H]
+\centering\small
+\caption{Difficultés rencontrées et solutions}\label{tab:difficultes}
+\begin{tabularx}{\linewidth}{@{}L{3.8cm}L{3.5cm}Y@{}}
+\toprule
+\ligneentete \entete{Difficulté} & \entete{Impact} & \entete{Solution adoptée}\\
+\midrule
+Pression mémoire RAM ($< 500$\,Mo libre) & Interruption des pilotes TSPulse v1/v2 en cumulant Docker, PyTorch CPU et Ollama & Lots TSPulse réduits à 16 canaux, \texttt{SMARTOPS\_TORCH\_THREADS=1}, profils en cache disque et builds Docker séquentiels\\
+Délai proxy Next.js (8\,s) et retrait d'un modèle Groq & Coupure prématurée des diagnostics LLM derrière le proxy web & Alignement des délais (budget agent 60\,s, proxy 120\,s, navigateur 150\,s) et migration vers \texttt{openai/gpt-oss-120b}\\
+Blocage des lectures UI pendant un tick lourd & Latence de l'interface lors des consultations concurrentes & Exécution des lectures hors verrou dans des transactions PostgreSQL \texttt{REPEATABLE READ} et ajout d'index (migration 0006)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Conclusion et perspectives}\label{sec:conclusion}
+% =====================================================================
+
+AnomalIA répond aux objectifs logiciels, architecturaux et méthodologiques fixés au tableau~\ref{tab:objectifs} : l'application est déployable localement en une commande Docker Compose, strictement causale et validée par une CI verte (85 tests Python/PostgreSQL et 10 parcours Playwright E2E). La comparaison rigoureuse entre méthode statistique (MAD), machine learning non supervisé multivarié (PCA) et modèle de fondation préentraîné (TSPulse) confirme l'avantage d'une modélisation multivariée adaptée localement : PCA surpasse MAD et TSPulse sur le pilote commun (55,88\,\% de F1) et réduit de 61\,\% les faux positifs sur les 28 machines. Parallèlement, le regroupement en incidents corroborés élimine 93\,\% du bruit d'alerte MAD (71,6\,\% d'accord de l'indicateur principal sur 204 paires recouvrantes), et l'agent de diagnostic en lecture seule avec repli par règles offre un fonctionnement résilient sans jamais automatiser une action risquée. L'équipe retient surtout l'importance d'un protocole anti-fuite strict et de l'honnêteté scientifique : la précision point par point sur 28 machines (10,31\,\% MAD, 17,48\,\% PCA) interdit toute mise en production directe en l'état.
+
+\textbf{Perspectives :}
+\begin{itemize}
+  \item \textbf{Réduire les fausses alertes de changement de régime :} concevoir une adaptation robuste limitant les longues dérives (comme \texttt{machine-3-4}) sans absorber les pannes persistantes, et évaluer \emph{Isolation Forest} en complément de PCA.
+  \item \textbf{Valider sur un jeu serveur véritablement indépendant :} tester les détecteurs retenus sur un jeu jamais examiné durant le développement afin de mesurer la généralisation réelle.
+  \item \textbf{Enrichir la télémétrie et évaluer le LLM :} corréler des journaux système aux métriques pour approcher l'identification de cause racine, et mesurer latence et pertinence des hypothèses sur un corpus annoté.
+\end{itemize}
+
+% =====================================================================
+% RÉFÉRENCES
+% =====================================================================
+\clearpage
+\phantomsection
+\section*{\refname}
+\addcontentsline{toc}{section}{\refname}
+
+\begingroup
+\renewcommand{\section}[2]{}
+\begin{thebibliography}{9}
+\bibitem{su2019omnianomaly} Ya Su, Youjian Zhao, Chenhao Niu, Rong Liu, Wei Sun et Dan Pei, \emph{Robust Anomaly Detection for Multivariate Time Series through Stochastic Recurrent Neural Network (KDD 2019) — Server Machine Dataset (SMD, licence MIT)}, \url{https://github.com/NetManAIOps/OmniAnomaly}, consulté le 21/10/2026.
+\bibitem{ekambaram2025tspulse} Vijay Ekambaram et al. (IBM Research), \emph{TSPulse: Dual Space Tiny Pre-Trained Models for Rapid Time-Series Analysis (\texttt{granite-timeseries-tspulse-r1}, licence Apache 2.0)}, \url{https://huggingface.co/ibm-granite/granite-timeseries-tspulse-r1}, consulté le 15/11/2026.
+\bibitem{granitetsfm} IBM Research, \emph{Granite Time Series Foundation Models (\texttt{granite-tsfm} v0.3.12)}, \url{https://github.com/ibm-granite/granite-tsfm}, consulté le 15/11/2026.
+\bibitem{fastapi} Sebastián Ramírez, \emph{FastAPI — Modern, fast web framework for building APIs with Python}, \url{https://fastapi.tiangolo.com}, consulté le 09/12/2026.
+\bibitem{nextjs} Vercel, \emph{Next.js Documentation (v16)}, \url{https://nextjs.org/docs}, consulté le 09/12/2026.
+\bibitem{postgresql} The PostgreSQL Global Development Group, \emph{PostgreSQL 18 Documentation}, \url{https://www.postgresql.org/docs/18/}, consulté le 09/12/2026.
+\bibitem{echarts} Apache Software Foundation, \emph{Apache ECharts Documentation}, \url{https://echarts.apache.org/en/index.html}, consulté le 09/12/2026.
+\end{thebibliography}
+\endgroup
+\label{fin-corps}
+
+% =====================================================================
+% ANNEXES
+% =====================================================================
+\clearpage
+\appendix
+
+\section{Guide d'installation et d'exécution}\label{ann:installation}
+
+\textbf{Prérequis :} Git, Docker Desktop (Docker Compose v2) et \texttt{uv} (Python~3.11 à 3.13) pour télécharger et préparer le jeu de données SMD (optionnel : Ollama ou clé API Groq pour activer le mode \texttt{agent} du diagnostic).
+
+\begin{lstlisting}[language=PowerShell, caption={Installation complète, préparation SMD et lancement Docker (PowerShell)}]
+# 1. Recuperer le depot a la version rendue
+git clone https://github.com/RayaneRZ24/AnomalIA.git
+Set-Location AnomalIA
+git checkout v1.0
+
+# 2. Telecharger, auditer et preparer SMD (sans labels dans monitoring-smd)
+uv sync --locked
+uv run --no-sync python scripts/download_smd.py
+uv run --no-sync python scripts/audit_smd.py
+uv run --no-sync python scripts/prepare_smd.py
+
+# 3. Configurer les secrets locaux (.env exclu de Git)
+Copy-Item .env.example .env
+# Renseigner POSTGRES_PASSWORD dans .env (et LLM_* si souhaite)
+
+# 4. Lancer la pile complete avec Docker Compose
+docker compose up -d --build --wait
+
+# 5. Verifier la sante de l'API
+curl.exe http://127.0.0.1:18000/health
+\end{lstlisting}
+
+\textbf{Résultat attendu :} réponse JSON \texttt{\{"status":"ok","database":"ok"\}}, interface web disponible sur \url{http://localhost:3000} et documentation interactive OpenAPI sur \url{http://127.0.0.1:18000/docs}. Pour exécuter la suite de tests unitaires sans PostgreSQL : \texttt{uv run --no-sync pytest tests -m "not integration and not model" -q}.
+
+\section{Liste des endpoints}\label{ann:endpoints}
+
+Les exemples ci-dessous illustrent les appels PowerShell et les réponses JSON structurées des quatre routes centrales de l'API v1.
+
+\textbf{Route 1 :} \texttt{GET /health}
+
+\begin{lstlisting}[language=PowerShell, caption={Requête de vérification de santé}]
+Invoke-RestMethod -Method Get -Uri http://127.0.0.1:18000/health
+\end{lstlisting}
+
+\begin{lstlisting}[language={}, caption={Réponse obtenue (\texttt{HTTP 200})}]
+{ "status": "ok", "database": "ok" }
+\end{lstlisting}
+
+\textbf{Route 2 :} \texttt{POST /api/v1/runs}
+
+\begin{lstlisting}[language=PowerShell, caption={Création idempotente d'une lecture sur \texttt{machine-1-1}}]
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:18000/api/v1/runs `
+  -ContentType "application/json" `
+  -Body '{"request_id":"11111111-1111-4111-8111-111111111111","scenario_id":"machine-1-1","speed":60,"detector_name":"pca-joint-v1"}'
+\end{lstlisting}
+
+\begin{lstlisting}[language={}, caption={Réponse obtenue (\texttt{HTTP 201})}]
+{ "id": "a7f2c901-...", "scenario_id": "machine-1-1", "status": "created",
+  "speed": 60, "detector_name": "pca-joint-v1", "cursor_index": null }
+\end{lstlisting}
+
+\textbf{Route 3 :} \texttt{GET /api/v1/runs/\{id\}/incidents?corroborated=true}
+
+\begin{lstlisting}[language=PowerShell, caption={Consultation des incidents corroborés jusqu'au curseur confirmé}]
+Invoke-RestMethod -Method Get `
+  -Uri "http://127.0.0.1:18000/api/v1/runs/a7f2c901-.../incidents?corroborated=true&limit=20"
+\end{lstlisting}
+
+\begin{lstlisting}[language={}, caption={Réponse obtenue (\texttt{HTTP 200})}]
+{ "total": 1, "active_count": 1, "cursor_index": 226,
+  "items": [{ "id": "b91d...", "severity": "major", "status": "active",
+              "signature": "Hausse conjointe de charge et de trafic",
+              "indicators": [{"feature_id": "udp_out_dg", "ratio": 1.126}],
+              "verifications": ["NET-1", "CPU-1", "CPU-3"] }] }
+\end{lstlisting}
+
+\textbf{Route 4 :} \texttt{POST /api/v1/runs/\{id\}/incidents/\{incident\_id\}/diagnosis}
+
+\begin{lstlisting}[language=PowerShell, caption={Demande de diagnostic sur un incident}]
+Invoke-RestMethod -Method Post `
+  -Uri "http://127.0.0.1:18000/api/v1/runs/a7f2c901-.../incidents/b91d.../diagnosis"
+\end{lstlisting}
+
+\begin{lstlisting}[language={}, caption={Réponse obtenue (\texttt{HTTP 200}, mode \texttt{agent} ou repli \texttt{regles})}]
+{ "incident_id": "b91d...", "mode": "agent", "model": "qwen3.5:9b",
+  "resume": "Hausse conjointe reseau et charge CPU entre #217 et #226.",
+  "hypotheses": [{"cause": "Pic de trafic reseau provoquant une hausse de charge",
+                  "indicateurs": ["udp_out_dg", "load_5"], "confiance": "moyenne"}],
+  "verifications": ["NET-1", "CPU-1", "CPU-3"],
+  "limites": "Mesures normalisees, sans journaux ni processus observes." }
+\end{lstlisting}
+
+\section{Captures d'écran}\label{ann:captures}
+
+Les figures~\ref{fig:capture1} et~\ref{fig:capture2} complètent la vue principale (figure~\ref{fig:interface}) en montrant le panneau de regroupement d'incidents avec vérifications recommandées ainsi que les preuves justificatives d'alertes et la table d'observations bornée au curseur confirmé.
+
+\begin{figure}[htbp]
+\centering
+\ImageOuCadre{capture-1}{0.80\linewidth}{4.5cm}{Capture à déposer :\\figures/capture-1.png}
+\caption{Panneau Incidents : regroupement d'alertes, indicateurs classés par rapport au seuil et vérifications recommandées (\texttt{NET-1}, \texttt{CPU-1}, \texttt{CPU-3})}\label{fig:capture1}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\ImageOuCadre{capture-2}{0.80\linewidth}{4.5cm}{Capture à déposer :\\figures/capture-2.png}
+\caption{Alertes de surveillance avec mesures justificatives persistées et tableau des dernières observations normalisées}\label{fig:capture2}
+\end{figure}
+
+% =====================================================================
+% DERNIÈRE PAGE : PHOTO DE L'ÉQUIPE
+% =====================================================================
+\clearpage
+\thispagestyle{empty}
+
+\begin{center}
+{\color{principal}\rule{\linewidth}{1.2pt}\par}
+\vspace{0.35cm}
+{\LARGE\bfseries\sffamily\color{principal}L'équipe\par}
+\vspace{0.25cm}
+{\compterfalse\large\sffamily\TitreProjet\par}
+\vspace{0.3cm}
+{\color{principal}\rule{\linewidth}{1.2pt}\par}
+\vfill
+\PhotoEquipe\par
+\vspace{0.45cm}
+{\small\textbf{De gauche à droite :} Ahmed Rayane Ramzi, Othmane Moussawi\par}
+\vfill
+\Logo{height=1.2cm,width=4.5cm,keepaspectratio}{2.6cm}{1.2cm}\par
+\vspace{0.25cm}
+{\compterfalse\small\sffamily\color{gris}\Etablissement\par}
+{\small\sffamily\color{gris}\Module \enspace|\enspace \AnneeUniv\par}
+\end{center}
+
+\end{document}

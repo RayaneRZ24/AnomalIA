@@ -1,0 +1,8 @@
+Fichiers attendus dans ce dossier (tous facultatifs : un cadre s'affiche à la place de chaque fichier absent)
+
+logo.png                 logo (ou logo.jpg, logo.jpeg, logo.pdf) : page de titre et en-tête
+photo-equipe.jpg         photo de l'équipe (ou .jpeg, .png) : dernière page, format paysage de préférence
+architecture.png         schéma d'architecture de la section 3 (ou .jpg, .pdf) : remplace le squelette
+capture-interface.png    écran principal de l'interface, section 5.3
+capture-1.png            captures de l'annexe C
+capture-2.png
