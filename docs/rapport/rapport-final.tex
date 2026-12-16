@@ -544,21 +544,13 @@ La figure~\ref{fig:pipeline} illustre la chaîne causale complète et l'orchestr
 
 \subsection{Organisation du dépôt}
 
-Le dépôt suit une séparation claire entre cœur Python, interface web, migrations, scripts expérimentaux et tests :
+La figure~\ref{fig:gitdiagram} (vue GitDiagram du dépôt \texttt{RayaneRZ24/AnomalIA}) synthétise l'organisation des dossiers et leurs flux : la chaîne hors ligne (\texttt{scripts/}, \texttt{config/}) prépare SMD en Parquet et isole les labels hors de Docker ; la pile \texttt{compose.yaml} relie l'interface (\texttt{frontend/}), le cœur FastAPI causal (\texttt{src/smartops/}) et PostgreSQL~18 (\texttt{migrations/}) ; la CI (\texttt{.github/workflows/ci.yml}, \texttt{tests/}) valide l'ensemble tandis que \texttt{docs/} rassemble rapport, diapositives et fiche de suivi.
 
-\begin{lstlisting}[language={}]
-AnomalIA/
-|-- src/smartops/        # Coeur Python (api, replay, detection, multivariate, tspulse, incidents, agent)
-|-- frontend/            # Console Next.js 16 / TypeScript, proxy API/SSE et suite E2E Playwright
-|-- migrations/          # 6 migrations Alembic versionnees (0001 a 0006, index d'alertes reversibles)
-|-- config/              # Protocoles JSON figes (dataset, comparison, incident, tspulse_pilot_v3)
-|-- scripts/             # Telechargement SHA-256, audit, preparation Parquet et evaluations hors ligne
-|-- tests/               # 17 modules pytest (unitaires, integration PostgreSQL 18, concurrence)
-|-- reports/             # Rapports JSON/CSV versionnes et archives de validation
-|-- docs/                # Rapport final LaTeX/PDF, diapositives PDF et fiche de suivi
-|-- compose.yaml         # Orchestration 4 services (postgres, migrate, backend, frontend)
-|-- README.md            # Guide de demarrage, liens livrables et limites documentees
-\end{lstlisting}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/gitdiagram.pdf}
+\caption{GitDiagram du dépôt GitHub \texttt{RayaneRZ24/AnomalIA} : organisation des modules, isolation des données et flux entre services}\label{fig:gitdiagram}
+\end{figure}
 
 \subsection{API}
 
